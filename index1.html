@@ -1,0 +1,3874 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563EB">
+<meta name="description" content="Экономический симулятор сети зарядных станций для электромобилей.">
+<title>EV Charging Network</title>
+<style>
+:root {
+  color-scheme: light;
+  --blue: #2563EB;
+  --blue-dark: #1D4ED8;
+  --blue-soft: #EFF6FF;
+  --blue-line: #BFDBFE;
+  --green: #16A34A;
+  --green-dark: #15803D;
+  --green-soft: #ECFDF3;
+  --red: #DC2626;
+  --red-dark: #B91C1C;
+  --red-soft: #FEF2F2;
+  --amber: #D97706;
+  --amber-dark: #B45309;
+  --amber-soft: #FFFBEB;
+  --violet: #7C3AED;
+  --violet-soft: #F5F3FF;
+  --ink: #0F172A;
+  --text: #334155;
+  --muted: #64748B;
+  --faint: #94A3B8;
+  --bg: #F4F6FB;
+  --card: #FFFFFF;
+  --line: #E6ECF5;
+  --line-soft: #F1F5F9;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 12px 34px -16px rgba(15, 23, 42, .16);
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 20px -12px rgba(15, 23, 42, .12);
+  --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body.modal-open { overflow: hidden; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 520px at 88% -12%, #E7F0FF 0%, rgba(231, 240, 255, 0) 62%),
+    radial-gradient(900px 480px at -8% 4%, #EDF7FF 0%, rgba(237, 247, 255, 0) 58%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h2, h3, p { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+::selection { background: rgba(37, 99, 235, .18); }
+
+:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, .55);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============================== Верхняя панель ============================== */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, .95);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 10px 30px -26px rgba(15, 23, 42, .45);
+}
+
+.topbar-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 10px 24px 0;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 9px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(140deg, #3B82F6 0%, #1D4ED8 100%);
+  box-shadow: 0 8px 16px -6px rgba(37, 99, 235, .6);
+}
+
+.brand-mark svg { width: 21px; height: 21px; }
+
+.brand-text { min-width: 0; }
+
+.brand-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+
+.brand-sub {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.brand-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.time-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.time-pill-ic { display: inline-grid; place-items: center; flex: none; }
+.time-pill-ic svg { width: 14px; height: 14px; }
+
+.save-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  transition: color .2s ease;
+}
+
+.save-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .12);
+  flex: none;
+}
+
+.save-pill.is-saved .save-dot { box-shadow: 0 0 0 3px rgba(22, 163, 74, .22); }
+.save-pill.is-error { color: var(--red); }
+.save-pill.is-error .save-dot { background: var(--red); box-shadow: 0 0 0 3px rgba(220, 38, 38, .14); }
+
+.metrics {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr 1.15fr;
+  margin: 0 -8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.metric {
+  min-width: 0;
+  padding: 10px 16px 12px;
+  border-right: 1px solid var(--line-soft);
+}
+
+.metric:last-child { border-right: 0; }
+
+.metric-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metric-value {
+  display: block;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metric-balance .metric-value { font-size: 24px; }
+
+.metric-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.metric-value.income { color: var(--green); }
+.metric-value.expense { color: var(--red); }
+.metric-value.pos { color: var(--green); }
+.metric-value.neg { color: var(--red); }
+.metric-value.neutral { color: var(--ink); }
+
+.rating-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-height: 24px;
+}
+
+.stars {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  color: #E2E8F0;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.stars-base { color: #E2E8F0; }
+
+.stars-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  color: #F59E0B;
+  transition: width .35s ease;
+}
+
+.metric-rating .rating-value {
+  font-size: 17px;
+  letter-spacing: -.02em;
+}
+
+.metric-rating .metric-value.neutral { color: var(--ink); }
+
+/* ============================== Условия сети ============================== */
+
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+
+.conditions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: var(--shadow-soft);
+}
+
+.condition-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.condition-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.condition-icon svg { width: 20px; height: 20px; }
+.condition-icon--day { background: #EFF6FF; color: #2563EB; }
+.condition-icon--evening { background: #FFF7ED; color: #D97706; }
+.condition-icon--night { background: #EEF2FF; color: #4F46E5; }
+
+.condition-copy { min-width: 0; }
+
+.condition-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.condition-title .sep { color: var(--faint); font-weight: 400; }
+.condition-title b { color: var(--blue-dark); font-variant-numeric: tabular-nums; }
+
+.condition-sub {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.condition-events {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.event-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-chip svg { width: 13px; height: 13px; flex: none; }
+.event-chip b { font-weight: 750; opacity: .9; }
+.event-chip--warning { background: #FFF7ED; border-color: #FED7AA; color: var(--amber-dark); }
+.event-chip--purple { background: #F5F3FF; border-color: #DDD6FE; color: #6D28D9; }
+.event-chip--danger { background: var(--red-soft); border-color: #FECACA; color: var(--red-dark); }
+.event-chip--calm { background: #F8FAFC; border-color: var(--line); color: var(--muted); font-weight: 500; }
+
+/* ============================== Районы и карточки ============================== */
+
+.districts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.district-card {
+  --accent: var(--blue);
+  --accent-soft: var(--blue-soft);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.district-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--accent) 0%, rgba(255, 255, 255, 0) 88%);
+  opacity: .9;
+  pointer-events: none;
+}
+
+.district-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+
+.district-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.district-icon svg { width: 22px; height: 22px; }
+.district-heading { min-width: 0; }
+
+.district-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+.district-desc {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.badge--neutral { background: #F1F5F9; color: var(--muted); }
+.badge--ok { background: var(--green-soft); color: var(--green-dark); }
+.badge--warn { background: #FFF7ED; color: #C2410C; }
+.badge--danger { background: var(--red-soft); color: var(--red-dark); }
+
+.small-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.traffic-block { min-width: 0; }
+
+.traffic-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.traffic-top b {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.traffic-top b small {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.traffic-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #EEF2F7;
+}
+
+.traffic-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 62%, #ffffff) 100%);
+  min-width: 6%;
+  transition: width .4s ease;
+}
+
+.district-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.info-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #F8FAFC;
+  color: var(--muted);
+  font-size: 10.8px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.info-chip svg { width: 12px; height: 12px; flex: none; color: var(--faint); }
+.info-chip b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------- Пустая карточка района ---------- */
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 236px;
+  padding: 22px 16px;
+  border: 1.5px dashed #CBD5E1;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, #FCFDFF 0%, #F8FAFC 100%);
+  text-align: center;
+}
+
+.empty-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+
+.empty-icon svg { width: 28px; height: 28px; }
+
+.empty-title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.empty-text {
+  max-width: 260px;
+  margin: 0 auto 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.empty-state .btn { width: 100%; max-width: 280px; }
+
+.build-need {
+  margin-top: 2px;
+  color: var(--red-dark);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+/* ---------- Кнопки ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform .12s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease, color .16s ease;
+}
+
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { cursor: not-allowed; opacity: .55; box-shadow: none; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn-ic { display: inline-grid; place-items: center; flex: none; }
+
+.btn-primary {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(37, 99, 235, .9);
+}
+
+.btn-primary:hover:not(:disabled) { background: var(--blue-dark); }
+
+.btn-ghost {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.btn-ghost:hover:not(:disabled) { background: #F8FAFC; border-color: #CBD5E1; }
+
+.btn-danger {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 10px 20px -12px rgba(220, 38, 38, .8);
+}
+
+.btn-danger:hover:not(:disabled) { background: var(--red-dark); }
+
+.btn-ghost-danger {
+  background: #fff;
+  color: var(--red-dark);
+  border-color: #FECACA;
+}
+
+.btn-ghost-danger:hover:not(:disabled) { background: var(--red-soft); border-color: #FCA5A5; }
+
+.btn-price {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .18);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Построенная станция: основа ---------- */
+
+.station {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #EEF2F7;
+  border-radius: 14px;
+  background: #F8FAFC;
+  transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+.station.is-loss {
+  background: #FFFBFB;
+  border-color: #FCA5A5;
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, .07);
+}
+
+.station-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.station-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.station-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .12);
+}
+
+.station-dot.is-warn { background: var(--amber); box-shadow: 0 0 0 3px rgba(217, 119, 6, .13); }
+.station-dot.is-danger { background: var(--red); box-shadow: 0 0 0 3px rgba(220, 38, 38, .12); }
+.station-dot.is-idle { background: var(--faint); box-shadow: 0 0 0 3px rgba(148, 163, 184, .14); }
+
+.net-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.net-pill.is-pos { background: var(--green-soft); color: var(--green-dark); }
+.net-pill.is-neg { background: var(--red-soft); color: var(--red-dark); }
+.net-pill.is-neutral { background: #EEF2F7; color: var(--muted); }
+
+.live-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.live-cell {
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid #EEF2F7;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.live-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-value {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.live-unit {
+  display: block;
+  margin-top: 1px;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #FECACA;
+  border-radius: 10px;
+  background: var(--red-soft);
+  color: #991B1B;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.queue-ic { flex: none; display: inline-grid; place-items: center; margin-top: 1px; }
+.queue-ic svg { width: 15px; height: 15px; }
+.queue-copy { min-width: 0; }
+.queue-copy b { display: block; font-size: 12.5px; font-weight: 750; }
+.queue-copy small { display: block; margin-top: 1px; color: var(--red-dark); font-size: 11px; line-height: 1.35; }
+
+.queue-ok {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 2px;
+  color: var(--green-dark);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.queue-ok-ic { flex: none; display: inline-grid; place-items: center; margin-top: 1px; }
+.queue-ok-ic svg { width: 14px; height: 14px; }
+.queue-ok.is-warn { color: var(--amber-dark); }
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr 1.2fr;
+  gap: 8px;
+  padding: 2px 1px 0;
+}
+
+.spec-cell { min-width: 0; }
+
+.spec-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.port-dots {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin: 4px 0 5px;
+}
+
+.port-dots i {
+  flex: 1 1 0;
+  min-width: 3px;
+  height: 8px;
+  border-radius: 999px;
+  background: #E2E8F0;
+}
+
+.port-dots i.on { background: var(--blue); }
+.port-dots i.broken { background: repeating-linear-gradient(135deg, #FCA5A5 0 3px, #EF4444 3px 6px); }
+
+.spec-cell small {
+  display: block;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.spec-cell small b { color: var(--text); font-weight: 650; }
+
+.spec-value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  margin: 1px 0 4px;
+  line-height: 1.2;
+}
+
+.spec-value b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.spec-value small { font-size: 10.5px; }
+
+.condition-track {
+  height: 7px;
+  margin: 4px 0 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #E2E8F0;
+}
+
+.condition-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #22C55E 0%, #F59E0B 55%, #EF4444 100%);
+  transition: width .35s ease;
+}
+
+/* ---------- Финансы станции ---------- */
+
+.finance-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid #EEF2F7;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.finance-cell { min-width: 0; }
+
+.finance-label {
+  display: block;
+  margin-bottom: 1px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.finance-cell b {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.finance-cell b.pos { color: var(--green-dark); }
+.finance-cell b.neg { color: var(--red-dark); }
+.finance-cell b.neutral { color: var(--ink); }
+
+.breakdown {
+  margin-top: -4px;
+  padding: 0 2px;
+  color: var(--faint);
+  font-size: 10.8px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Тариф ---------- */
+
+.tariff-block {
+  padding: 10px 11px 9px;
+  border: 1px solid #EEF2F7;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tariff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 10.8px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.tariff-value-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.tariff-value {
+  color: var(--blue-dark);
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tariff-unit {
+  margin-left: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue) 0%, var(--blue) var(--pct, 29%), #E2E8F0 var(--pct, 29%), #E2E8F0 100%);
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .18);
+  cursor: grab;
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+
+.slider:active::-webkit-slider-thumb { cursor: grabbing; transform: scale(1.06); }
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #E2E8F0;
+}
+
+.slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--blue);
+}
+
+.slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .18);
+  cursor: grab;
+}
+
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(37, 99, 235, .2); }
+.slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgba(37, 99, 235, .2); }
+
+.range-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -3px;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tariff-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 10.6px;
+  line-height: 1.4;
+}
+
+.tariff-hint-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hint-ic { flex: none; display: inline-grid; place-items: center; color: var(--faint); }
+.hint-ic svg { width: 13px; height: 13px; }
+
+.demand-factor {
+  color: var(--text);
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.demand-factor.is-warn { color: var(--amber-dark); }
+.demand-factor.is-boost { color: var(--blue-dark); }
+
+.cafe-note {
+  margin-top: 5px;
+  color: var(--green-dark);
+  font-size: 10.8px;
+  line-height: 1.4;
+}
+
+.cafe-note b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---------- Апгрейды ---------- */
+
+.upgrades {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.upgrade-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.upgrade-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  min-height: 78px;
+  padding: 8px 8px 7px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 1px 1px rgba(15, 23, 42, .02);
+  transition: transform .12s ease, border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.upgrade-card:hover:not(:disabled) {
+  border-color: var(--blue-line);
+  box-shadow: 0 8px 18px -12px rgba(37, 99, 235, .45);
+  transform: translateY(-1px);
+}
+
+.upgrade-card:active:not(:disabled) { transform: translateY(0); }
+
+.upgrade-card:disabled {
+  cursor: not-allowed;
+  opacity: .64;
+  background: #FCFDFE;
+  box-shadow: none;
+  transform: none;
+}
+
+.upgrade-ic {
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.upgrade-ic svg { width: 15px; height: 15px; }
+
+.upgrade-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.upgrade-name {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.upgrade-effect {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.upgrade-price {
+  margin-top: 3px;
+  color: var(--blue-dark);
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.upgrade-card.is-unaffordable .upgrade-price { color: var(--red-dark); }
+.upgrade-card.is-maxed .upgrade-ic { background: #F1F5F9; color: var(--faint); }
+.upgrade-card.is-maxed .upgrade-price { color: var(--faint); }
+.upgrade-card.is-owned .upgrade-ic { background: var(--green-soft); color: var(--green); }
+.upgrade-card.is-owned .upgrade-price { color: var(--green-dark); }
+
+/* ---------- Ремонт ---------- */
+
+.repair-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.repair-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+
+.repair-btn:hover:not(:disabled) { border-color: #FDE68A; background: #FFFBEB; }
+.repair-btn:disabled { cursor: not-allowed; opacity: .6; }
+.repair-btn--port { border-color: #FECACA; background: #FFF9F9; }
+.repair-btn--port:hover:not(:disabled) { border-color: #FCA5A5; background: #FFF5F5; }
+
+.repair-btn-ic {
+  flex: none;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #FFF7ED;
+  color: var(--amber-dark);
+}
+
+.repair-btn-ic svg { width: 15px; height: 15px; }
+
+.repair-btn-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.repair-btn-title {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.repair-btn-body small {
+  color: var(--muted);
+  font-size: 10.4px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.repair-price {
+  flex: none;
+  color: var(--amber-dark);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================== Цель и подвал ============================== */
+
+.goal-card {
+  position: relative;
+  margin-top: 22px;
+  padding: 20px 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+}
+
+.goal-card::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  top: -90px;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(37, 99, 235, .11) 0%, rgba(37, 99, 235, 0) 68%);
+  pointer-events: none;
+}
+
+.goal-head {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.goal-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #FDE68A;
+  background: linear-gradient(140deg, #FEF3C7 0%, #FFFBEB 100%);
+  color: #D97706;
+}
+
+.goal-icon svg { width: 25px; height: 25px; }
+
+.goal-eyebrow {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.goal-title {
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+}
+
+.goal-title span { color: var(--blue-dark); }
+.goal-card.is-done .goal-title span { color: var(--green-dark); }
+
+.goal-sub {
+  max-width: 720px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.goal-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.goal-card.is-done .goal-badge { background: var(--green-soft); color: var(--green-dark); }
+
+.goal-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.goal-progress {
+  flex: 1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #EAF0F8;
+}
+
+.goal-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3B82F6 0%, #2563EB 55%, #1D4ED8 100%);
+  transition: width .35s ease;
+}
+
+.goal-card.is-done .goal-progress-fill {
+  background: linear-gradient(90deg, #34D399 0%, #16A34A 55%, #15803D 100%);
+}
+
+.goal-percent {
+  flex: none;
+  min-width: 44px;
+  color: var(--blue-dark);
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-card.is-done .goal-percent { color: var(--green-dark); }
+
+.goal-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-meta span:first-child { color: var(--text); font-weight: 600; }
+
+.goal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.goal-note {
+  color: var(--faint);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.page-footer {
+  padding: 18px 4px 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ============================== Тосты ============================== */
+
+.toasts {
+  position: fixed;
+  top: calc(var(--header-h, 96px) + 12px);
+  right: 16px;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: min(360px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 36px 13px 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 22px 50px -24px rgba(15, 23, 42, .5), 0 2px 6px rgba(15, 23, 42, .05);
+  pointer-events: auto;
+  animation: toastIn .28s cubic-bezier(.2, .8, .3, 1) both;
+}
+
+.toast.is-leaving { animation: toastOut .2s ease forwards; }
+
+.toast-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.toast-icon svg { width: 17px; height: 17px; }
+.toast-content { flex: 1; min-width: 0; }
+
+.toast-title {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.toast-text {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.8px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.toast-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+}
+
+.toast-close:hover { background: #F1F5F9; color: var(--text); }
+.toast-close svg { width: 14px; height: 14px; }
+
+.toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 0 0 0 14px;
+  background: var(--blue);
+  transform-origin: left center;
+  animation: toastProgress linear forwards;
+}
+
+.toast--success { border-left-color: var(--green); }
+.toast--success .toast-icon { background: var(--green-soft); color: var(--green); }
+.toast--success .toast-progress { background: var(--green); }
+
+.toast--warning { border-left-color: #F59E0B; }
+.toast--warning .toast-icon { background: #FFF7ED; color: #D97706; }
+.toast--warning .toast-progress { background: #F59E0B; }
+
+.toast--danger { border-left-color: var(--red); }
+.toast--danger .toast-icon { background: var(--red-soft); color: var(--red); }
+.toast--danger .toast-progress { background: var(--red); }
+
+.toast--purple { border-left-color: var(--violet); }
+.toast--purple .toast-icon { background: var(--violet-soft); color: var(--violet); }
+.toast--purple .toast-progress { background: var(--violet); }
+
+/* ============================== Модальные окна ============================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, .46);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+.modal-backdrop.is-open {
+  display: grid;
+  animation: fadeIn .2s ease both;
+}
+
+.modal {
+  position: relative;
+  width: min(480px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 26px 24px 22px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 40px 90px -30px rgba(15, 23, 42, .55), 0 4px 14px rgba(15, 23, 42, .08);
+  text-align: center;
+  animation: modalIn .24s cubic-bezier(.2, .8, .3, 1) both;
+}
+
+.modal > *:not(.confetti-layer) { position: relative; z-index: 4; }
+
+.modal-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.modal-icon svg { width: 28px; height: 28px; }
+.modal.modal--win .modal-icon { background: #FFF7ED; color: #D97706; border: 1px solid #FDE68A; }
+.modal.modal--danger .modal-icon { background: var(--red-soft); color: var(--red); }
+
+.modal-title {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+.modal-text {
+  max-width: 38ch;
+  margin: 8px auto 18px;
+  color: var(--text);
+  font-size: 13.3px;
+  line-height: 1.6;
+}
+
+.modal-text b { color: var(--ink); font-weight: 700; }
+.modal-text .win-amount { color: var(--green-dark); font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.modal-actions .btn { min-width: 130px; }
+
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.confetti-layer i {
+  position: absolute;
+  top: -18px;
+  display: block;
+  border-radius: 2px;
+  opacity: .92;
+  animation-name: confettiFall;
+  animation-timing-function: cubic-bezier(.2, .6, .4, 1);
+  animation-fill-mode: forwards;
+}
+
+.noscript {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2000;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--red-soft);
+  color: var(--red-dark);
+  font-size: 13px;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+}
+
+/* ============================== Анимации ============================== */
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate3d(18px, -6px, 0) scale(.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes toastOut {
+  to { opacity: 0; transform: translate3d(18px, -4px, 0) scale(.98); }
+}
+
+@keyframes toastProgress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(12px) scale(.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes confettiFall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  to { transform: translate3d(28px, 560px, 0) rotate(620deg); opacity: 0; }
+}
+
+/* ============================== Адаптивность ============================== */
+
+@media (min-width: 1024px) {
+  .districts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .topbar-inner { padding: 9px 14px 0; }
+  .brand-row { gap: 10px; padding-bottom: 8px; }
+  .brand-title { font-size: 13.5px; }
+  .brand-sub { font-size: 11px; }
+
+  .metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 0 -8px;
+  }
+
+  .metric {
+    padding: 8px 10px 9px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .metric-balance {
+    grid-column: 1 / 5;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 8px;
+    border-right: 1px solid var(--line-soft);
+  }
+
+  .metric-rating { grid-column: 5 / 7; grid-row: 1; }
+  .metric-income { grid-column: 1 / 3; grid-row: 2; border-right: 1px solid var(--line-soft); border-bottom: 0; }
+  .metric-expense { grid-column: 3 / 5; grid-row: 2; border-right: 1px solid var(--line-soft); border-bottom: 0; }
+  .metric-net { grid-column: 5 / 7; grid-row: 2; border-bottom: 0; }
+
+  .metric-label {
+    margin-bottom: 1px;
+    font-size: 9.8px;
+    letter-spacing: .02em;
+    text-transform: none;
+  }
+
+  .metric-value { font-size: 15px; }
+
+  .metric:not(.metric-balance):not(.metric-rating) .metric-value { margin-top: 1px; }
+
+  .metric-sub { display: none; }
+
+  .metric-balance .metric-label {
+    margin: 0;
+    font-size: 10.5px;
+    letter-spacing: .03em;
+    text-transform: none;
+  }
+
+  .metric-balance .metric-value { font-size: 21px; line-height: 1.15; }
+
+  .metric-balance .metric-sub {
+    display: block;
+    margin: 0;
+    font-size: 10.5px;
+    text-align: right;
+  }
+
+  .metric-rating .rating-line { gap: 4px; flex-wrap: nowrap; min-height: 20px; }
+  .stars { font-size: 11.5px; letter-spacing: -.5px; }
+  .metric-rating .rating-value { font-size: 12.5px; }
+
+  .page { padding: 16px 16px 32px; }
+
+  .conditions { padding: 11px 12px; margin-bottom: 14px; }
+  .condition-events { justify-content: flex-start; flex-basis: 100%; }
+  .condition-main { flex-basis: 100%; }
+
+  .goal-card { margin-top: 18px; }
+
+  .toasts { right: 12px; }
+}
+
+@media (max-width: 700px) {
+  .brand-right { display: none; }
+
+  .goal-head {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 11px;
+  }
+
+  .goal-icon { grid-column: 1; grid-row: 1 / 3; width: 42px; height: 42px; border-radius: 13px; }
+  .goal-icon svg { width: 23px; height: 23px; }
+  .goal-copy { grid-column: 2; grid-row: 1; }
+  .goal-badge { grid-column: 2; grid-row: 2; justify-self: start; }
+  .goal-title { font-size: 22px; }
+  .goal-sub { font-size: 11.8px; }
+  .goal-foot { flex-direction: column; align-items: stretch; }
+  .goal-foot .btn { width: 100%; }
+  .page-footer { text-align: left; padding-left: 2px; padding-right: 2px; }
+}
+
+@media (max-width: 520px) {
+  .page { padding: 12px 12px 28px; }
+  .conditions { gap: 8px 10px; padding: 10px 11px; border-radius: 13px; }
+  .condition-icon { width: 34px; height: 34px; border-radius: 11px; }
+  .condition-icon svg { width: 18px; height: 18px; }
+  .condition-title { font-size: 13px; }
+  .condition-sub { font-size: 11px; }
+  .event-chip { font-size: 11px; padding: 4px 8px; }
+
+  .district-card { padding: 15px 14px 14px; gap: 11px; border-radius: 15px; }
+  .district-name { font-size: 17px; }
+  .district-desc { font-size: 11.5px; }
+  .district-icon { width: 37px; height: 37px; border-radius: 11px; }
+  .district-icon svg { width: 20px; height: 20px; }
+
+  .station { padding: 10px; gap: 10px; border-radius: 13px; }
+  .live-cell { padding: 7px 8px; }
+  .live-value { font-size: 15px; }
+  .live-label { font-size: 10px; }
+  .live-unit { font-size: 9.5px; }
+
+  .tariff-block { padding: 9px 10px 8px; }
+  .finance-row { padding: 8px 9px; }
+  .upgrade-card { padding: 8px 7px 7px; gap: 6px; }
+  .upgrade-ic { width: 25px; height: 25px; border-radius: 7px; }
+  .upgrade-name { font-size: 11.7px; }
+  .upgrade-effect { font-size: 9.8px; }
+
+  .goal-card { padding: 16px 15px; margin-top: 16px; border-radius: 16px; }
+  .goal-title { font-size: 21px; }
+  .goal-eyebrow { font-size: 10px; }
+  .goal-progress { height: 10px; }
+  .goal-percent { font-size: 14px; min-width: 40px; }
+  .goal-note { font-size: 11px; }
+
+  .toasts { top: calc(var(--header-h, 132px) + 8px); right: 10px; gap: 8px; width: calc(100vw - 20px); }
+  .toast { padding: 11px 34px 12px 10px; gap: 9px; border-radius: 13px; }
+  .toast-title { font-size: 12.5px; }
+  .toast-text { font-size: 11.5px; }
+
+  .modal { padding: 22px 16px 18px; border-radius: 18px; }
+  .modal-title { font-size: 20px; }
+  .modal-actions .btn { flex: 1 1 130px; }
+}
+
+@media (max-width: 380px) {
+  .topbar-inner { padding-left: 12px; padding-right: 12px; }
+  .brand-title { font-size: 13px; }
+  .brand-sub { font-size: 10.5px; }
+  .brand-mark { width: 33px; height: 33px; border-radius: 10px; }
+  .metric { padding: 7px 7px 8px; }
+  .metric-balance { column-gap: 6px; }
+  .metric-balance .metric-value { font-size: 19px; }
+  .metric-label { font-size: 9.1px; }
+  .metric-value { font-size: 13.5px; }
+  .metric-balance .metric-label, .metric-balance .metric-sub { font-size: 9.8px; }
+  .stars { font-size: 10.5px; }
+  .metric-rating .rating-value { font-size: 11.5px; }
+
+  .upgrade-grid { grid-template-columns: minmax(0, 1fr); }
+  .upgrade-card { min-height: 0; }
+  .live-grid { gap: 4px; }
+  .live-cell { padding: 6px 6px; }
+  .live-value { font-size: 14px; }
+  .spec-grid { gap: 6px; }
+  .finance-row { gap: 4px; padding: 8px 7px; }
+  .finance-cell b { font-size: 11.2px; }
+  .goal-title { font-size: 20px; }
+  .condition-title { font-size: 12.3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13.2 2 4.4 13.7h5.9L9.8 22l8.8-11.7h-5.9L13.2 2Z" fill="currentColor"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Операционная панель</div>
+          <div class="brand-sub">Управление сетью зарядных станций</div>
+        </div>
+      </div>
+      <div class="brand-right">
+        <div class="time-pill" id="timePill" title="Игровое время">
+          <span class="time-pill-ic" id="timePillIcon" aria-hidden="true"></span>
+          <span id="timePillText">День 1 · 09:00</span>
+        </div>
+        <div class="save-pill" id="savePill" aria-live="polite">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span id="saveText">Автосохранение</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics" role="group" aria-label="Ключевые показатели сети">
+      <div class="metric metric-balance">
+        <span class="metric-label">Баланс</span>
+        <span class="metric-value" id="mBalance">$1 500,00</span>
+        <span class="metric-sub" id="mBalanceSub">Цель: $10 000</span>
+      </div>
+      <div class="metric metric-income">
+        <span class="metric-label">Доход/сек</span>
+        <span class="metric-value income neutral" id="mIncome">+$0,00</span>
+        <span class="metric-sub">от всех станций</span>
+      </div>
+      <div class="metric metric-expense">
+        <span class="metric-label">Расход/сек</span>
+        <span class="metric-value expense neutral" id="mExpense">$0,00</span>
+        <span class="metric-sub">э/э, аренда, сервис</span>
+      </div>
+      <div class="metric metric-net">
+        <span class="metric-label">Чистыми/сек</span>
+        <span class="metric-value neutral" id="mNet">$0,00</span>
+        <span class="metric-sub">с учётом событий</span>
+      </div>
+      <div class="metric metric-rating">
+        <span class="metric-label">Рейтинг</span>
+        <span class="rating-line">
+          <span class="stars" aria-hidden="true">
+            <span class="stars-base">★★★★★</span>
+            <span class="stars-fill" id="mStarsFill" style="width:60%">★★★★★</span>
+          </span>
+          <span class="metric-value rating-value" id="mRating">3,0</span>
+        </span>
+        <span class="metric-sub" id="mRatingSub">Загрузка данных…</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <section class="conditions" aria-label="Условия работы сети">
+    <div class="condition-main">
+      <div class="condition-icon" id="condIcon" aria-hidden="true"></div>
+      <div class="condition-copy">
+        <div class="condition-title">
+          <span id="condPeriodName">День</span>
+          <span class="sep" aria-hidden="true">·</span>
+          множитель спроса <b id="condDemandMult">×1,00</b>
+        </div>
+        <div class="condition-sub" id="condSub">Загрузка условий…</div>
+      </div>
+    </div>
+    <div class="condition-events" id="condEvents" aria-live="polite"></div>
+  </section>
+
+  <section class="districts" id="districts" aria-label="Районы сети"></section>
+
+  <section class="goal-card" id="goalCard" aria-labelledby="goalTitle">
+    <div class="goal-head">
+      <div class="goal-icon" id="goalIcon" aria-hidden="true"></div>
+      <div class="goal-copy">
+        <div class="goal-eyebrow">Главная цель</div>
+        <h2 class="goal-title" id="goalTitle">Заработай <span>$10 000</span></h2>
+        <p class="goal-sub">Накопите сумму на балансе сети. Инвестиции в станции снижают текущий баланс, поэтому сначала капитал нужно приумножить.</p>
+      </div>
+      <span class="goal-badge" id="goalBadge">В процессе</span>
+    </div>
+    <div class="goal-progress-row">
+      <div class="goal-progress" id="goalProgress" role="progressbar" aria-label="Прогресс цели" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="goal-progress-fill" id="goalFill" style="width:0%"></div>
+      </div>
+      <div class="goal-percent" id="goalPercent">0%</div>
+    </div>
+    <div class="goal-meta">
+      <span id="goalAmount">$0 из $10 000</span>
+      <span id="goalRemain">Осталось $10 000</span>
+    </div>
+    <div class="goal-foot">
+      <span class="goal-note">Прогресс сохраняется в браузере каждые 5 секунд · офлайн-доход начисляется до 8 часов</span>
+      <button class="btn btn-ghost-danger" id="resetBtn" type="button">
+        <span class="btn-ic" id="resetIcon" aria-hidden="true"></span>
+        Сбросить прогресс
+      </button>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    Игровые сутки длятся 4 минуты · 1 игровой час = 10 секунд · события меняют спрос и расходы
+  </footer>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+  <div class="modal" id="modalBox">
+    <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+    <div class="modal-icon" id="modalIcon" aria-hidden="true"></div>
+    <h2 class="modal-title" id="modalTitle"></h2>
+    <div class="modal-text" id="modalText"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<noscript>
+  <div class="noscript">Для запуска симулятора включите JavaScript в браузере.</div>
+</noscript>
+
+<script>
+'use strict';
+
+/* ============================================================================
+   EV Charging Network — экономический симулятор сети зарядных станций.
+   Один файл, без внешних библиотек. Прогресс хранится в localStorage.
+
+   Ключевые формулы (все денежные величины — в $/сек):
+     demand     = traffic * evShare * timeOfDayMult * reputationFactor
+                  * tariffDemandFactor * eventDemandMult
+     tariffDemandFactor = clamp(1 - (tariff - 0.30) * 1.5, 0.2, 1.2)
+     capacity   = activePorts * powerKW * 0.01            (авто/сек)
+     served     = min(demand, capacity)
+     income     = served * effectiveTariff * efficiency * REVENUE_UNIT
+     electricityExpense = served * electricityPrice * powerKW
+                          * ELECTRICITY_COST_COEFF * energyLossFactor
+                          * batteryFactor * REVENUE_UNIT
+     expense    = electricityExpense + rent + maintenance
+     net        = income - expense
+
+   REVENUE_UNIT — условное число кВт·ч, которое приносит одна единица served
+   (нужно, чтобы экономика была соизмерима с целью $10 000). Остальные
+   коэффициенты подобраны под игровой баланс и описаны ниже.
+   ========================================================================== */
+
+/* ================================ Константы ================================ */
+
+const SAVE_KEY = 'evChargingNetwork.save.v1';
+const SAVE_VERSION = 1;
+const SAVE_INTERVAL_MS = 5000;
+
+const TARGET_BALANCE = 10000;
+const START_BALANCE = 1500;
+const START_RATING = 3.0;
+
+/* Время. Полный игровой цикл суток — 4 минуты, один игровой час — 10 секунд. */
+const START_HOUR = 9;
+const GAME_DAY_SECONDS = 240;
+const HOUR_SECONDS = GAME_DAY_SECONDS / 24;
+
+/* Станция. */
+const MAX_PORTS = 8;
+const BASE_PORTS = 2;
+const BASE_POWER_KW = 50;
+const MAX_FAST_LEVELS = 3;
+const POWER_MULT_PER_LEVEL = 1.5;
+const FAST_ENERGY_LOSS = 1.3;
+const QUEUE_WAIT_SECONDS = 10;
+
+/* Тариф. */
+const TARIFF_MIN = 0.10;
+const TARIFF_MAX = 0.80;
+const TARIFF_BASE = 0.30;
+const TARIFF_ELASTICITY = 1.5;
+const TARIFF_DEMAND_FLOOR = 0.2;
+const TARIFF_DEMAND_CEIL = 1.2;
+
+/* Экономика. */
+const REVENUE_UNIT = 16;
+const ELECTRICITY_COST_COEFF = 0.0025;
+const MAINTENANCE_RATE_PER_SECOND = 0.0002;
+const WEAR_BASE_PER_SECOND = 0.00035;
+const WEAR_USE_PER_SECOND = 0.0005;
+const REPAIR_CONDITION_RATE = 0.30;
+const EFFICIENCY_WEAR_FACTOR = 0.35;
+const BATTERY_SAVING = 0.20;
+const CAFE_REVENUE_BONUS = 0.10;
+
+/* Рейтинг. */
+const RATING_RISE_BASE = 0.012;
+const RATING_RISE_CAFE = 0.004;
+const RATING_FALL_BASE = 0.018;
+const RATING_FALL_OVERLOAD = 0.028;
+
+/* Цены апгрейдов (базовые, умноженные на коэффициент района). */
+const PORT_UPGRADE_BASE = 320;
+const PORT_UPGRADE_GROWTH = 1.6;
+const FAST_UPGRADE_BASE = 450;
+const FAST_UPGRADE_GROWTH = 2.0;
+const BATTERY_UPGRADE_BASE = 90;
+const CAFE_UPGRADE_BASE = 350;
+const PORT_REPAIR_BASE = 110;
+
+/* События и офлайн. */
+const EVENT_INTERVAL_MIN = 120;
+const EVENT_INTERVAL_MAX = 180;
+const OFFLINE_CAP_SECONDS = 8 * 60 * 60;
+const AVG_NET_TAU = 25;
+
+/* ============================ Игровые сущности ============================ */
+
+const DISTRICTS = [
+  {
+    id: 'downtown',
+    name: 'Downtown',
+    description: 'Высокий трафик, дорогая аренда',
+    traffic: 9.0,
+    evShare: 0.30,
+    rent: 0.75,
+    buildCost: 1800,
+    costFactor: 2.0,
+    accent: '#4F46E5',
+    soft: '#EEF2FF',
+    icon: 'building'
+  },
+  {
+    id: 'residential',
+    name: 'Residential',
+    description: 'Средний трафик, средняя аренда',
+    traffic: 4.5,
+    evShare: 0.36,
+    rent: 0.30,
+    buildCost: 900,
+    costFactor: 1.0,
+    accent: '#0D9488',
+    soft: '#E3F6F2',
+    icon: 'home'
+  },
+  {
+    id: 'highway',
+    name: 'Highway',
+    description: 'Низкий стабильный трафик, дешёвая аренда',
+    traffic: 2.6,
+    evShare: 0.24,
+    rent: 0.10,
+    buildCost: 400,
+    costFactor: 0.5,
+    accent: '#EA580C',
+    soft: '#FFF1E6',
+    icon: 'road'
+  }
+];
+
+const DISTRICT_BY_ID = DISTRICTS.reduce((acc, d) => {
+  acc[d.id] = d;
+  return acc;
+}, {});
+
+/* Множители спроса и цены электричества по времени суток. */
+const PERIODS = {
+  day: { id: 'day', label: 'День', icon: 'sun', demandMult: 1.0, electricityPrice: 0.18 },
+  evening: { id: 'evening', label: 'Вечер', icon: 'sunset', demandMult: 1.3, electricityPrice: 0.18 },
+  night: { id: 'night', label: 'Ночь', icon: 'moon', demandMult: 0.6, electricityPrice: 0.08 }
+};
+
+/* Временные события. */
+const EVENT_DEFS = {
+  electricitySpike: {
+    title: 'Скачок цен на электричество',
+    text: 'Электричество дороже в 1,5 раза на 60 секунд. Следите за расходами.',
+    duration: 60,
+    icon: 'bolt',
+    toastType: 'warning',
+    chipLabel: 'Э/э дороже ×1,5',
+    chipClass: 'warning'
+  },
+  bloggerViral: {
+    title: 'Вирусный обзор блогера',
+    text: 'Спрос вырос в 2 раза на 60 секунд. Если очередь начнёт расти — рейтинг снизится.',
+    duration: 60,
+    icon: 'megaphone',
+    toastType: 'purple',
+    chipLabel: 'Ажиотаж: спрос ×2',
+    chipClass: 'purple'
+  },
+  competitor: {
+    title: 'Открылся конкурент',
+    text: 'Спрос снизился до 0,7 от обычного на 120 секунд.',
+    duration: 120,
+    icon: 'store',
+    toastType: 'danger',
+    chipClass: 'danger',
+    chipLabel: 'Конкурент: спрос ×0,7'
+  }
+};
+
+const TEMP_EVENT_TYPES = ['electricitySpike', 'bloggerViral', 'competitor'];
+
+/* ================================= Иконки ================================= */
+
+const ICONS = {
+  bolt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.6 13.6h5.9L10 22l8.4-11.6h-5.9L13 2Z"/></svg>`,
+  building: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V6l8-3v18"/><path d="M12 9h8v12"/><path d="M8 9h1.2M8 13h1.2M8 17h1.2M16 13h1.2M16 17h1.2"/><path d="M2 21h20"/></svg>`,
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.2 9 7.2"/><path d="M5.2 9.6V21h13.6V9.6"/><path d="M9.5 21v-5.8h5V21"/></svg>`,
+  road: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3 3.5 21M17.5 3l3 18"/><path d="M12 4v2.5M12 10.5v3M12 17.5V21"/><path d="M8.5 7h7M8 12.5h8M7.5 18h9"/></svg>`,
+  plug: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5V8M15 2.5V8"/><path d="M6 8h12v4a6 6 0 0 1-12 0V8Z"/><path d="M12 18v3.5"/></svg>`,
+  gauge: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17a8.5 8.5 0 1 1 17 0"/><path d="m12 13.5 4.4-4.4"/><circle cx="12" cy="14.5" r="1.5" fill="currentColor" stroke="none"/><path d="M6 20h12"/></svg>`,
+  battery: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="16.5" height="10" rx="2.5"/><path d="M21.5 10.5v3"/><path d="M6.5 10.5v3M10 10.5v3M13.5 10.5v3"/></svg>`,
+  coffee: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z"/><path d="M16 9h1.8a3.2 3.2 0 0 1 0 6.4H16"/><path d="M7 3.5c.8 1 .8 1.8 0 2.8M11 3.5c.8 1 .8 1.8 0 2.8"/></svg>`,
+  wrench: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.9L3 18l3 3 5.8-5.8a4.5 4.5 0 0 0 5.9-5.9l-2.6 2.6-2-2 2.6-2.6Z"/></svg>`,
+  info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/></svg>`,
+  users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.5a3 3 0 0 1 0 5.8M17.5 20a6 6 0 0 0-2-4.4"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>`,
+  checkCircle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.7 2.7L16.2 9"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+  reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3"/><path d="M3 4.5v5h5"/></svg>`,
+  sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/></svg>`,
+  sunset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18M5 21h14"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 3v5M9 6l3 3 3-3"/><path d="M2 13h2M20 13h2"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.8A8.8 8.8 0 0 1 9.2 3.5a7.1 7.1 0 1 0 11.3 11.3Z"/></svg>`,
+  megaphone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 15-6v14l-15-6v-2Z"/><path d="M7 12.5V17a2 2 0 0 0 4 0v-2.6"/><path d="M21 10v4"/></svg>`,
+  store: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5 12v8h14v-8"/><path d="M9.5 20v-5h5v5"/></svg>`,
+  alert: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9.5v4.5M12 17h.01"/></svg>`,
+  trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v4.2a4 4 0 0 1-8 0V4Z"/><path d="M8 5.5H5v2.2a3 3 0 0 0 3 3M16 5.5h3v2.2a3 3 0 0 1-3 3"/><path d="M12 12.2v4.3M8.5 20h7M10 16.5h4V20h-4z"/></svg>`,
+  receipt: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>`,
+  pin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>`
+};
+
+/* ============================= Форматирование ============================= */
+
+const nfMoney = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nfInt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const nfNum1 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nfNum2 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nfRating = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nfPower = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+
+function money(value) {
+  const n = Number.isFinite(Number(value)) ? Number(value) : 0;
+  const sign = n < -0.004 ? '−' : '';
+  return sign + '$' + nfMoney.format(Math.abs(n));
+}
+
+function moneyInt(value) {
+  const n = Number.isFinite(Number(value)) ? Number(value) : 0;
+  const sign = n < -0.5 ? '−' : '';
+  return sign + '$' + nfInt.format(Math.round(Math.abs(n)));
+}
+
+function signed(value) {
+  const n = Number.isFinite(Number(value)) ? Number(value) : 0;
+  if (n > 0.004) return '+' + money(n);
+  if (n < -0.004) return '−' + money(Math.abs(n));
+  return money(0);
+}
+
+function signedRate(value) {
+  const n = Math.abs(Number(value) || 0) < 0.005 ? 0 : Number(value);
+  return signed(n) + '/сек';
+}
+
+function num1(value) { return nfNum1.format(Number(value) || 0); }
+function num2(value) { return nfNum2.format(Number(value) || 0); }
+function ratingNum(value) { return nfRating.format(Number(value) || 0); }
+function powerNum(value) { return nfPower.format(Number(value) || 0); }
+function intNum(value) { return nfInt.format(Math.round(Number(value) || 0)); }
+function percent(value) { return Math.round((Number(value) || 0) * 100) + '%'; }
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function randomRange(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function round2(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+/* Русская форма множественного числа: 1 машина, 2 машины, 11 машин. */
+function pluralRu(n, forms) {
+  const abs = Math.abs(Math.round(n));
+  const n10 = abs % 10;
+  const n100 = abs % 100;
+  if (n10 === 1 && n100 !== 11) return forms[0];
+  if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return forms[1];
+  return forms[2];
+}
+
+function formatCountdown(seconds) {
+  const total = Math.max(0, Math.ceil(Number(seconds) || 0));
+  const mm = Math.floor(total / 60);
+  const ss = total % 60;
+  return mm + ':' + String(ss).padStart(2, '0');
+}
+
+function formatDurationRu(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  if (total < 60) return total + ' ' + pluralRu(total, ['секунда', 'секунды', 'секунд']);
+  const minutes = Math.floor(total / 60);
+  const hours = Math.floor(minutes / 60);
+  const restMinutes = minutes % 60;
+  if (hours > 0) {
+    let out = hours + ' ' + pluralRu(hours, ['час', 'часа', 'часов']);
+    if (restMinutes > 0) out += ' ' + restMinutes + ' мин';
+    return out;
+  }
+  const restSeconds = total % 60;
+  return minutes + ' мин' + (restSeconds > 0 ? ' ' + restSeconds + ' сек' : '');
+}
+
+function gameTotalHours() {
+  return START_HOUR + (state.gameSeconds / HOUR_SECONDS);
+}
+
+function getGameHour() {
+  const total = gameTotalHours();
+  return ((total % 24) + 24) % 24;
+}
+
+function getDayNumber() {
+  return Math.floor(gameTotalHours() / 24) + 1;
+}
+
+function formatClock(hour) {
+  const h = Math.floor(hour) % 24;
+  const m = Math.floor((hour - Math.floor(hour)) * 60);
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+
+function gameTimeLabel() {
+  return 'День ' + getDayNumber() + ' · ' + formatClock(getGameHour());
+}
+
+function formatPctText(value) {
+  return Math.round(value * 100) + '%';
+}
+
+/* ============================== Время суток =============================== */
+
+/* Ночь: 22:00–06:00, вечер: 17:00–22:00, день: 06:00–17:00. */
+function getPeriod() {
+  const hour = getGameHour();
+  if (hour >= 22 || hour < 6) return PERIODS.night;
+  if (hour >= 17) return PERIODS.evening;
+  return PERIODS.day;
+}
+
+/* Суммарные эффекты временных событий. */
+function getActiveModifiers() {
+  let electricityMult = 1;
+  let demandMult = 1;
+  if (!state) return { electricityMult, demandMult };
+  for (const event of state.activeEvents) {
+    if (!(event.remaining > 0)) continue;
+    if (event.type === 'electricitySpike') electricityMult *= 1.5;
+    else if (event.type === 'bloggerViral') demandMult *= 2.0;
+    else if (event.type === 'competitor') demandMult *= 0.7;
+  }
+  return { electricityMult, demandMult };
+}
+
+/* ================================ Районы ================================== */
+
+function getActiveStationEntries() {
+  const entries = [];
+  if (!state) return entries;
+  for (const d of DISTRICTS) {
+    const station = state.stations ? state.stations[d.id] : null;
+    if (station) entries.push({ district: d, districtId: d.id, station });
+  }
+  return entries;
+}
+
+/* ============================== Стоимость апгрейдов ============================== */
+
+function getPortCost(district, station) {
+  if (!station || station.ports >= MAX_PORTS) return null;
+  const step = station.ports - BASE_PORTS;
+  return Math.round(PORT_UPGRADE_BASE * district.costFactor * Math.pow(PORT_UPGRADE_GROWTH, step));
+}
+
+function getFastChargeCost(district, station) {
+  if (!station || station.fastLevel >= MAX_FAST_LEVELS) return null;
+  return Math.round(FAST_UPGRADE_BASE * district.costFactor * Math.pow(FAST_UPGRADE_GROWTH, station.fastLevel));
+}
+
+function getBatteryCost(district) {
+  return Math.round(BATTERY_UPGRADE_BASE * district.costFactor);
+}
+
+function getCafeCost(district) {
+  return Math.round(CAFE_UPGRADE_BASE * district.costFactor);
+}
+
+function getPortRepairCost(district) {
+  return Math.round(PORT_REPAIR_BASE * district.costFactor);
+}
+
+function getConditionRepairCost(station) {
+  if (!station || station.condition < 0.01) return 0;
+  return Math.max(1, Math.round(station.value * REPAIR_CONDITION_RATE * station.condition));
+}
+
+function getMaxBrokenPorts(station) {
+  return Math.min(2, Math.max(0, station.ports - 1));
+}
+
+/* ================================= Расчёт станции ================================= */
+
+/*
+ * computeStation — чистая функция: получает район, станцию и текущий контекст
+ * (период суток, множитель рейтинга, эффекты событий). Возвращает все цифры,
+ * которые нужны и для экономики, и для интерфейса.
+ */
+function computeStation(district, station, context) {
+  const period = context.period;
+  const modifiers = context.modifiers;
+  const ratingFactor = context.ratingFactor;
+
+  /* 1. Спрос: трафик × доля EV × время суток × рейтинг × эластичность тарифа × события. */
+  const tariffDemandFactor = clamp(
+    1 - (station.tariff - TARIFF_BASE) * TARIFF_ELASTICITY,
+    TARIFF_DEMAND_FLOOR,
+    TARIFF_DEMAND_CEIL
+  );
+  const demand = district.traffic * district.evShare * period.demandMult *
+    ratingFactor * tariffDemandFactor * modifiers.demandMult;
+
+  /* 2. Пропускная способность: число рабочих портов × мощность × 0,01 (авто/сек). */
+  const activePorts = Math.max(0, station.ports - station.brokenPorts);
+  const capacity = activePorts * station.powerKW * 0.01;
+  const served = Math.min(demand, capacity);
+  const overflow = Math.max(0, demand - capacity);
+
+  /* Очередь — оценка числа машин, которые не успели начать зарядку за 10 секунд. */
+  const queueCars = overflow > 0 ? Math.max(1, Math.ceil(overflow * QUEUE_WAIT_SECONDS)) : 0;
+
+  /* 3. КПД падает с износом: новый станция — 100%, полностью изношенная — 65%. */
+  const efficiency = clamp(1 - EFFICIENCY_WEAR_FACTOR * station.condition, 0.65, 1);
+
+  /* Кофейня даёт +10% к расчётной ставке тарифа (не влияя на эластичность спроса). */
+  const cafeMultiplier = station.cafe ? 1 + CAFE_REVENUE_BONUS : 1;
+  const effectiveTariff = station.tariff * cafeMultiplier;
+
+  /* Доход = обслуженные автомобили × тариф × КПД × коэффициент выручки. */
+  const income = served * effectiveTariff * efficiency * REVENUE_UNIT;
+
+  /* Электричество: цена периода × события × мощность × доп. расход быстрой зарядки. */
+  const electricityPrice = period.electricityPrice * modifiers.electricityMult;
+  const energyLossFactor = Math.pow(FAST_ENERGY_LOSS, station.fastLevel);
+  const batteryFactor = station.battery ? 1 - BATTERY_SAVING : 1;
+  const electricityExpense = served * electricityPrice * station.powerKW *
+    ELECTRICITY_COST_COEFF * energyLossFactor * batteryFactor * REVENUE_UNIT;
+
+  /* Аренда фиксированная, обслуживание — 0,02% балансовой стоимости станции в секунду. */
+  const rent = district.rent;
+  const maintenance = station.value * MAINTENANCE_RATE_PER_SECOND;
+  const expense = electricityExpense + rent + maintenance;
+  const net = income - expense;
+
+  const utilization = capacity > 0 ? clamp(served / capacity, 0, 1) : 0;
+
+  return {
+    periodId: period.id,
+    demand,
+    capacity,
+    served,
+    overflow,
+    queueCars,
+    activePorts,
+    tariffDemandFactor,
+    effectiveTariff,
+    cafeMultiplier,
+    efficiency,
+    energyLossFactor,
+    batteryFactor,
+    electricityPrice,
+    income,
+    electricityExpense,
+    rent,
+    maintenance,
+    expense,
+    net,
+    utilization
+  };
+}
+
+/* Сводный расчёт по всей сети для шапки, рейтинга и интерфейса. */
+function computeAll() {
+  const period = getPeriod();
+  const modifiers = getActiveModifiers();
+  const ratingFactor = 0.5 + 0.5 * (state.rating / 5);
+  const perDistrict = {};
+  let totalIncome = 0;
+  let totalExpense = 0;
+  let totalNet = 0;
+  let stationCount = 0;
+  let queueStations = 0;
+  let queuedCapacity = 0;
+  let totalOverflow = 0;
+  let cafeCount = 0;
+  let brokenPortsTotal = 0;
+
+  for (const d of DISTRICTS) {
+    const station = state.stations[d.id];
+    if (!station) {
+      perDistrict[d.id] = null;
+      continue;
+    }
+    const calc = computeStation(d, station, { period, modifiers, ratingFactor });
+    perDistrict[d.id] = calc;
+    totalIncome += calc.income;
+    totalExpense += calc.expense;
+    totalNet += calc.net;
+    stationCount += 1;
+    cafeCount += station.cafe ? 1 : 0;
+    brokenPortsTotal += station.brokenPorts;
+    if (calc.overflow > 0.000001) {
+      queueStations += 1;
+      queuedCapacity += calc.capacity;
+      totalOverflow += calc.overflow;
+    }
+  }
+
+  return {
+    period,
+    modifiers,
+    ratingFactor,
+    perDistrict,
+    totalIncome,
+    totalExpense,
+    totalNet,
+    stationCount,
+    queueStations,
+    queuedCapacity,
+    totalOverflow,
+    cafeCount,
+    brokenPortsTotal
+  };
+}
+
+/* ============================ Состояние и станции ============================ */
+
+let state = null;
+
+function createStation(districtId) {
+  const district = DISTRICT_BY_ID[districtId];
+  return {
+    districtId,
+    ports: BASE_PORTS,
+    powerKW: BASE_POWER_KW,
+    fastLevel: 0,
+    tariff: TARIFF_BASE,
+    battery: false,
+    cafe: false,
+    condition: 0,
+    brokenPorts: 0,
+    value: district ? district.buildCost : 0
+  };
+}
+
+function createNewState() {
+  const stations = {};
+  for (const d of DISTRICTS) stations[d.id] = null;
+  return {
+    version: SAVE_VERSION,
+    balance: START_BALANCE,
+    rating: START_RATING,
+    gameSeconds: 0,
+    stations,
+    activeEvents: [],
+    nextEventIn: randomRange(EVENT_INTERVAL_MIN, EVENT_INTERVAL_MAX),
+    avgNetPerSec: 0,
+    hasWon: false,
+    bestBalance: START_BALANCE,
+    lastSavedAt: 0
+  };
+}
+
+function numberOr(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/* Аккуратно восстанавливаем станцию из сохранения: приводим все поля к допустимым диапазонам. */
+function sanitizeStation(district, raw) {
+  const base = createStation(district.id);
+  if (!raw || typeof raw !== 'object') return null;
+
+  base.ports = clamp(Math.round(numberOr(raw.ports, BASE_PORTS)), BASE_PORTS, MAX_PORTS);
+  base.fastLevel = clamp(Math.round(numberOr(raw.fastLevel, 0)), 0, MAX_FAST_LEVELS);
+  base.powerKW = BASE_POWER_KW * Math.pow(POWER_MULT_PER_LEVEL, base.fastLevel);
+  base.tariff = clamp(round2(numberOr(raw.tariff, TARIFF_BASE)), TARIFF_MIN, TARIFF_MAX);
+  base.battery = Boolean(raw.battery);
+  base.cafe = Boolean(raw.cafe);
+  base.condition = clamp(numberOr(raw.condition, 0), 0, 1);
+  base.brokenPorts = clamp(Math.round(numberOr(raw.brokenPorts, 0)), 0, Math.max(0, base.ports - 1));
+  base.value = Math.max(district.buildCost, numberOr(raw.value, district.buildCost));
+  return base;
+}
+
+function sanitizeState(raw) {
+  const fresh = createNewState();
+  if (!raw || typeof raw !== 'object') return fresh;
+
+  fresh.balance = clamp(numberOr(raw.balance, START_BALANCE), -1e9, 1e12);
+  fresh.rating = clamp(numberOr(raw.rating, START_RATING), 0, 5);
+  fresh.gameSeconds = Math.max(0, numberOr(raw.gameSeconds, 0));
+  fresh.avgNetPerSec = clamp(numberOr(raw.avgNetPerSec, 0), -1e6, 1e6);
+  fresh.hasWon = Boolean(raw.hasWon);
+  fresh.bestBalance = Math.max(numberOr(raw.bestBalance, fresh.balance), fresh.balance, START_BALANCE);
+  fresh.lastSavedAt = Math.max(0, numberOr(raw.lastSavedAt, 0));
+  fresh.nextEventIn = clamp(numberOr(raw.nextEventIn, randomRange(EVENT_INTERVAL_MIN, EVENT_INTERVAL_MAX)), 5, EVENT_INTERVAL_MAX);
+
+  const rawStations = raw.stations && typeof raw.stations === 'object' ? raw.stations : {};
+  for (const d of DISTRICTS) {
+    fresh.stations[d.id] = sanitizeStation(d, rawStations[d.id]);
+  }
+
+  const activeEvents = Array.isArray(raw.activeEvents) ? raw.activeEvents : [];
+  for (const event of activeEvents) {
+    if (!event || typeof event !== 'object') continue;
+    if (!TEMP_EVENT_TYPES.includes(event.type)) continue;
+    const def = EVENT_DEFS[event.type];
+    const remaining = numberOr(event.remaining, 0);
+    if (remaining <= 0) continue;
+    fresh.activeEvents.push({
+      type: event.type,
+      remaining: Math.min(remaining, def.duration),
+      duration: def.duration
+    });
+  }
+
+  return fresh;
+}
+
+/* ============================= DOM и ссылки ============================= */
+
+const dom = {};
+let cardRefs = {};
+let eventsSignature = '';
+let eventTimerRefs = [];
+
+/* ========================== Карточка района (HTML) ========================== */
+
+function buildCardHTML(d) {
+  const s = state.stations[d.id];
+  const hasStation = Boolean(s);
+  const trafficPct = clamp((d.traffic / 10) * 100, 6, 100).toFixed(0);
+  const tariffInputValue = s ? Math.round(s.tariff * 100) : Math.round(TARIFF_BASE * 100);
+  const tariffPct = (((s ? s.tariff : TARIFF_BASE) - TARIFF_MIN) / (TARIFF_MAX - TARIFF_MIN) * 100).toFixed(1);
+  const buildDisabled = state.balance + 1e-9 >= d.buildCost ? '' : 'disabled';
+  const stationHidden = hasStation ? '' : 'hidden';
+  const emptyHidden = hasStation ? 'hidden' : '';
+
+  return `
+  <article class="district-card ${hasStation ? 'has-station' : 'no-station'}" data-district="${d.id}" style="--accent:${d.accent};--accent-soft:${d.soft};" aria-labelledby="districtTitle-${d.id}">
+    <div class="district-head">
+      <div class="district-icon" aria-hidden="true">${ICONS[d.icon]}</div>
+      <div class="district-heading">
+        <h2 class="district-name" id="districtTitle-${d.id}">${d.name}</h2>
+        <p class="district-desc">${d.description}</p>
+      </div>
+      <span class="badge badge--neutral" data-field="statusBadge">${hasStation ? '—' : 'Свободно'}</span>
+    </div>
+
+    <div class="traffic-block">
+      <div class="traffic-top">
+        <span class="small-label">Трафик района</span>
+        <b>${num1(d.traffic)} <small>авто/сек</small></b>
+      </div>
+      <div class="traffic-track" aria-hidden="true"><div class="traffic-fill" style="width:${trafficPct}%"></div></div>
+    </div>
+
+    <div class="district-chips" aria-label="Параметры района">
+      <span class="info-chip">${ICONS.plug}Доля EV <b>${Math.round(d.evShare * 100)}%</b></span>
+      <span class="info-chip">${ICONS.receipt}Аренда <b>${money(d.rent)}/сек</b></span>
+      <span class="info-chip">${ICONS.pin}Участок <b>${moneyInt(d.buildCost)}</b></span>
+    </div>
+
+    <div class="empty-state" ${emptyHidden}>
+      <div class="empty-icon" aria-hidden="true">${ICONS.plug}</div>
+      <div class="empty-title">Станция не построена</div>
+      <p class="empty-text">Постройте зарядную станцию в районе ${d.name} и настройте тариф под спрос.</p>
+      <button class="btn btn-primary btn-build" type="button" data-action="build" data-district="${d.id}" data-field="buildBtn" ${buildDisabled}>
+        <span class="btn-ic" aria-hidden="true">${ICONS.plug}</span>
+        <span>Построить станцию</span>
+        <span class="btn-price">${moneyInt(d.buildCost)}</span>
+      </button>
+      <div class="build-need" data-field="buildNeed" hidden></div>
+    </div>
+
+    <div class="station" data-field="station" ${stationHidden}>
+      <div class="station-summary">
+        <div class="station-state">
+          <span class="station-dot" data-field="stationDot" aria-hidden="true"></span>
+          <span data-field="stationStatusText">Станция работает</span>
+        </div>
+        <span class="net-pill is-neutral" data-field="netPill"><span data-field="netPillText">$0,00/сек</span></span>
+      </div>
+
+      <div class="live-grid" aria-label="Спрос и пропускная способность станции">
+        <div class="live-cell">
+          <span class="live-label">Спрос</span>
+          <span class="live-value" data-field="demand">0,00</span>
+          <span class="live-unit">авто/сек</span>
+        </div>
+        <div class="live-cell" title="Пропускная способность = рабочие порты × мощность × 0,01">
+          <span class="live-label">Обслужим</span>
+          <span class="live-value" data-field="capacity">0,00</span>
+          <span class="live-unit">авто/сек</span>
+        </div>
+        <div class="live-cell">
+          <span class="live-label">Обслужено</span>
+          <span class="live-value" data-field="served">0,00</span>
+          <span class="live-unit">авто/сек</span>
+        </div>
+      </div>
+
+      <div class="queue-banner" data-field="queueBanner" role="status" hidden>
+        <span class="queue-ic" aria-hidden="true">${ICONS.users}</span>
+        <div class="queue-copy">
+          <b data-field="queueText">Очередь: 0 машин</b>
+          <small data-field="queueHint">Спрос выше пропускной способности</small>
+        </div>
+      </div>
+      <div class="queue-ok" data-field="queueOk">
+        <span class="queue-ok-ic" aria-hidden="true">${ICONS.checkCircle}</span>
+        <span data-field="queueOkText">Очереди нет</span>
+      </div>
+
+      <div class="spec-grid">
+        <div class="spec-cell">
+          <span class="spec-label">Порты</span>
+          <div class="port-dots" data-field="portDots" aria-hidden="true"></div>
+          <small data-field="portsText">Рабочих: 2 из 2</small>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-label">Мощность</span>
+          <div class="spec-value"><b data-field="powerKW">50</b><small>кВт</small></div>
+          <small data-field="powerNote">Стандарт</small>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-label">Износ</span>
+          <div class="condition-track" aria-hidden="true"><div class="condition-fill" data-field="conditionFill"></div></div>
+          <small><span data-field="conditionText">0%</span> · КПД <b data-field="efficiencyText">100%</b></small>
+        </div>
+      </div>
+
+      <div class="finance-row" aria-label="Финансы станции">
+        <div class="finance-cell"><span class="finance-label">Доход</span><b class="pos" data-field="income">+$0,00/сек</b></div>
+        <div class="finance-cell"><span class="finance-label">Расход</span><b class="neg" data-field="expense">−$0,00/сек</b></div>
+        <div class="finance-cell"><span class="finance-label">Чистыми</span><b class="neutral" data-field="net">$0,00/сек</b></div>
+      </div>
+      <div class="breakdown" data-field="breakdown"></div>
+
+      <div class="tariff-block">
+        <div class="tariff-head">
+          <label class="field-label" for="tariff-${d.id}">Тариф</label>
+          <div class="tariff-value-wrap"><span class="tariff-value" data-field="tariffValue">${money(s ? s.tariff : TARIFF_BASE)}</span><span class="tariff-unit">/кВт·ч</span></div>
+        </div>
+        <input class="slider" type="range" id="tariff-${d.id}" data-role="tariff" data-district="${d.id}" min="10" max="80" step="1" value="${tariffInputValue}" style="--pct:${tariffPct}%" aria-describedby="tariffHint-${d.id}">
+        <div class="range-scale" aria-hidden="true"><span>$0,10</span><span>$0,80</span></div>
+        <div class="tariff-hint" id="tariffHint-${d.id}">
+          <span class="tariff-hint-text"><span class="hint-ic" aria-hidden="true">${ICONS.info}</span>Высокий тариф снижает спрос</span>
+          <b class="demand-factor" data-field="demandFactor">Спрос ×1,00</b>
+        </div>
+        <div class="cafe-note" data-field="cafeNote" hidden>С учётом кофейни: <b data-field="cafeTariff">$0,33/кВт·ч</b></div>
+      </div>
+
+      <div class="upgrades">
+        <div class="field-label">Развитие станции</div>
+        <div class="upgrade-grid">
+          <button class="upgrade-card" type="button" data-action="upgrade" data-upgrade="port" data-district="${d.id}" data-field="portBtn">
+            <span class="upgrade-ic" aria-hidden="true">${ICONS.plug}</span>
+            <span class="upgrade-body">
+              <span class="upgrade-name">+1 порт</span>
+              <small class="upgrade-effect" data-field="portEffect">—</small>
+              <small class="upgrade-price" data-field="portPrice">—</small>
+            </span>
+          </button>
+          <button class="upgrade-card" type="button" data-action="upgrade" data-upgrade="fast" data-district="${d.id}" data-field="fastBtn" title="Мощность ×1,5, дополнительный расход электроэнергии ×1,3 за уровень">
+            <span class="upgrade-ic" aria-hidden="true">${ICONS.gauge}</span>
+            <span class="upgrade-body">
+              <span class="upgrade-name">Быстрая зарядка</span>
+              <small class="upgrade-effect" data-field="fastEffect">—</small>
+              <small class="upgrade-price" data-field="fastPrice">—</small>
+            </span>
+          </button>
+          <button class="upgrade-card" type="button" data-action="upgrade" data-upgrade="battery" data-district="${d.id}" data-field="batteryBtn">
+            <span class="upgrade-ic" aria-hidden="true">${ICONS.battery}</span>
+            <span class="upgrade-body">
+              <span class="upgrade-name">Накопитель</span>
+              <small class="upgrade-effect" data-field="batteryEffect">—</small>
+              <small class="upgrade-price" data-field="batteryPrice">—</small>
+            </span>
+          </button>
+          <button class="upgrade-card" type="button" data-action="upgrade" data-upgrade="cafe" data-district="${d.id}" data-field="cafeBtn">
+            <span class="upgrade-ic" aria-hidden="true">${ICONS.coffee}</span>
+            <span class="upgrade-body">
+              <span class="upgrade-name">Кофейня</span>
+              <small class="upgrade-effect" data-field="cafeEffect">—</small>
+              <small class="upgrade-price" data-field="cafePrice">—</small>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="repair-row" data-field="repairRow" hidden>
+        <button class="repair-btn" type="button" data-action="repairCondition" data-district="${d.id}" data-field="repairConditionBtn" hidden>
+          <span class="repair-btn-ic" aria-hidden="true">${ICONS.wrench}</span>
+          <span class="repair-btn-body">
+            <span class="repair-btn-title">Ремонт станции</span>
+            <small data-field="repairConditionSub">—</small>
+          </span>
+          <span class="repair-price" data-field="repairConditionCost">$0</span>
+        </button>
+        <button class="repair-btn repair-btn--port" type="button" data-action="repairPort" data-district="${d.id}" data-field="repairPortBtn" hidden>
+          <span class="repair-btn-ic" aria-hidden="true">${ICONS.wrench}</span>
+          <span class="repair-btn-body">
+            <span class="repair-btn-title">Починить порт</span>
+            <small data-field="repairPortSub">—</small>
+          </span>
+          <span class="repair-price" data-field="repairPortCost">$0</span>
+        </button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function collectCardRefs(id) {
+  const card = dom.districts.querySelector('.district-card[data-district="' + id + '"]');
+  if (!card) return;
+  const refs = { card };
+  card.querySelectorAll('[data-field]').forEach((el) => {
+    refs[el.dataset.field] = el;
+  });
+  refs.tariffInput = card.querySelector('input[data-role="tariff"]');
+  cardRefs[id] = refs;
+}
+
+function buildAllCards() {
+  dom.districts.innerHTML = DISTRICTS.map(buildCardHTML).join('');
+  cardRefs = {};
+  for (const d of DISTRICTS) collectCardRefs(d.id);
+}
+
+function renderDistrictCard(id) {
+  const d = DISTRICT_BY_ID[id];
+  const oldCard = dom.districts.querySelector('.district-card[data-district="' + id + '"]');
+  if (!oldCard || !d) {
+    buildAllCards();
+    return;
+  }
+  oldCard.outerHTML = buildCardHTML(d);
+  collectCardRefs(id);
+}
+
+/* ============================= Обновление UI ============================= */
+
+function signClass(value) {
+  if (value > 0.004) return 'pos';
+  if (value < -0.004) return 'neg';
+  return 'neutral';
+}
+
+function ratingStatusText(info) {
+  if (info.stationCount === 0) return 'Нет станций — рейтинг не меняется';
+  if (info.queueStations > 0) return 'Снижается из-за очереди';
+  if (state.rating >= 4.999) return 'Максимум 5,0';
+  return info.cafeCount > 0 ? 'Растёт · кофейни ускоряют' : 'Растёт';
+}
+
+function updateHeaderUI(info) {
+  dom.mBalance.textContent = money(state.balance);
+  dom.mBalance.className = 'metric-value' + (state.balance < -0.004 ? ' neg' : '');
+  dom.mBalanceSub.textContent = state.hasWon ? 'Цель достигнута' : 'Цель: ' + moneyInt(TARGET_BALANCE);
+
+  dom.mIncome.textContent = signed(info.totalIncome);
+  dom.mIncome.className = 'metric-value income ' + signClass(info.totalIncome);
+
+  dom.mExpense.textContent = info.totalExpense > 0.004 ? '−' + money(info.totalExpense) : money(0);
+  dom.mExpense.className = 'metric-value expense ' + (info.totalExpense > 0.004 ? 'neg' : 'neutral');
+
+  dom.mNet.textContent = signed(info.totalNet);
+  dom.mNet.className = 'metric-value ' + signClass(info.totalNet);
+
+  dom.mStarsFill.style.width = clamp((state.rating / 5) * 100, 0, 100).toFixed(1) + '%';
+  dom.mRating.textContent = ratingNum(state.rating);
+  dom.mRatingSub.textContent = ratingStatusText(info);
+
+  dom.timePillIcon.innerHTML = ICONS[info.period.icon] || '';
+  dom.timePillText.textContent = gameTimeLabel();
+  dom.timePill.title = 'Игровое время: ' + gameTimeLabel() + '. Полный цикл суток — 4 минуты.';
+}
+
+function buildEventChipsHTML() {
+  let html = '';
+  state.activeEvents.forEach((event, index) => {
+    const def = EVENT_DEFS[event.type];
+    if (!def) return;
+    html += `<span class="event-chip event-chip--${def.chipClass}">${ICONS[def.icon]}<span>${def.chipLabel}</span><b data-evt-remaining="${index}">${formatCountdown(event.remaining)}</b></span>`;
+  });
+
+  const brokenEntries = getActiveStationEntries().filter((entry) => entry.station.brokenPorts > 0);
+  for (const entry of brokenEntries) {
+    const count = entry.station.brokenPorts;
+    html += `<span class="event-chip event-chip--danger">${ICONS.wrench}<span>Поломка порта: ${entry.district.name}${count > 1 ? ' ×' + count : ''}</span></span>`;
+  }
+
+  if (!html) {
+    html = `<span class="event-chip event-chip--calm">${ICONS.check}<span>Без активных событий</span></span>`;
+  }
+  return html;
+}
+
+function updateConditionsUI(info) {
+  dom.condIcon.className = 'condition-icon condition-icon--' + info.period.id;
+  dom.condIcon.innerHTML = ICONS[info.period.icon] || '';
+  dom.condPeriodName.textContent = info.period.label;
+  dom.condDemandMult.textContent = '×' + num2(info.period.demandMult);
+
+  const effectiveElectricity = info.period.electricityPrice * info.modifiers.electricityMult;
+  let electricityText = money(effectiveElectricity) + '/кВт·ч';
+  if (Math.abs(effectiveElectricity - info.period.electricityPrice) > 0.0001) {
+    electricityText += ' (база ' + money(info.period.electricityPrice) + ')';
+  }
+  dom.condSub.textContent = gameTimeLabel() + ' · электричество ' + electricityText +
+    ' · 1 игровой час = ' + HOUR_SECONDS + ' сек';
+
+  const brokenEntries = getActiveStationEntries().filter((entry) => entry.station.brokenPorts > 0);
+  const signature = state.activeEvents.map((event) => event.type).join('|') + '#' +
+    brokenEntries.map((entry) => entry.districtId + ':' + entry.station.brokenPorts).join(',');
+
+  if (signature !== eventsSignature) {
+    eventsSignature = signature;
+    dom.condEvents.innerHTML = buildEventChipsHTML();
+    eventTimerRefs = Array.from(dom.condEvents.querySelectorAll('[data-evt-remaining]'));
+  }
+
+  state.activeEvents.forEach((event, index) => {
+    const timerEl = eventTimerRefs[index];
+    if (timerEl) timerEl.textContent = formatCountdown(event.remaining);
+  });
+}
+
+function updateGoalUI() {
+  const progress = state.hasWon ? 1 : clamp(state.balance / TARGET_BALANCE, 0, 1);
+  const progressPct = Math.round(progress * 100);
+  dom.goalFill.style.width = (progress * 100).toFixed(1) + '%';
+  dom.goalPercent.textContent = progressPct + '%';
+  dom.goalProgress.setAttribute('aria-valuenow', String(progressPct));
+  dom.goalCard.classList.toggle('is-done', Boolean(state.hasWon));
+  dom.goalBadge.textContent = state.hasWon ? 'Выполнено' : 'В процессе';
+
+  if (state.hasWon) {
+    dom.goalAmount.textContent = moneyInt(TARGET_BALANCE) + ' накоплено';
+    dom.goalRemain.textContent = 'Цель выполнена';
+  } else {
+    dom.goalAmount.textContent = money(state.balance) + ' из ' + moneyInt(TARGET_BALANCE);
+    dom.goalRemain.textContent = 'Осталось ' + moneyInt(Math.max(0, TARGET_BALANCE - state.balance));
+  }
+}
+
+function setUpgradeButton(button, opts) {
+  const available = Boolean(opts.available) && !opts.maxed && !opts.owned;
+  button.disabled = !(available && Boolean(opts.affordable));
+  button.classList.toggle('is-maxed', Boolean(opts.maxed));
+  button.classList.toggle('is-owned', Boolean(opts.owned));
+  button.classList.toggle('is-unaffordable', Boolean(available && !opts.affordable));
+}
+
+function updateDistrictUI(d, info) {
+  const refs = cardRefs[d.id];
+  if (!refs) return;
+
+  const s = state.stations[d.id];
+  const calc = info.perDistrict[d.id];
+
+  if (!s) {
+    refs.statusBadge.textContent = 'Свободно';
+    refs.statusBadge.className = 'badge badge--neutral';
+
+    const affordable = state.balance + 1e-9 >= d.buildCost;
+    refs.buildBtn.disabled = !affordable;
+    if (!affordable) {
+      refs.buildNeed.hidden = false;
+      refs.buildNeed.textContent = 'Не хватает ' + money(d.buildCost - state.balance) +
+        '. Станция станет доступна, когда на счёте будет достаточно средств.';
+    } else {
+      refs.buildNeed.hidden = true;
+    }
+    return;
+  }
+
+  const isLoss = calc.net < -0.004;
+  const hasQueue = calc.queueCars > 0;
+
+  /* Статус станции. */
+  let badgeText = 'Стабильно';
+  let badgeClass = 'ok';
+  if (isLoss) { badgeText = 'В минусе'; badgeClass = 'danger'; }
+  else if (hasQueue) { badgeText = 'Очередь'; badgeClass = 'danger'; }
+  else if (s.brokenPorts > 0) { badgeText = 'Ремонт порта'; badgeClass = 'warn'; }
+  else if (s.condition >= 0.65) { badgeText = 'Сильный износ'; badgeClass = 'warn'; }
+  refs.statusBadge.textContent = badgeText;
+  refs.statusBadge.className = 'badge badge--' + badgeClass;
+
+  refs.station.classList.toggle('is-loss', isLoss);
+
+  let dotClass = 'station-dot';
+  let stateText = 'Станция работает';
+  if (isLoss) { dotClass += ' is-danger'; stateText = 'Станция работает в минус'; }
+  else if (hasQueue) { dotClass += ' is-warn'; stateText = 'Очередь клиентов'; }
+  else if (s.brokenPorts > 0) { dotClass += ' is-warn'; stateText = 'Работает с ограничениями'; }
+  refs.stationDot.className = dotClass;
+  refs.stationStatusText.textContent = stateText;
+
+  refs.netPill.className = 'net-pill ' + (calc.net > 0.004 ? 'is-pos' : calc.net < -0.004 ? 'is-neg' : 'is-neutral');
+  refs.netPillText.textContent = signedRate(calc.net);
+
+  /* Спрос, capacity и served — в авто/сек. */
+  refs.demand.textContent = num2(calc.demand);
+  refs.capacity.textContent = num2(calc.capacity);
+  refs.served.textContent = num2(calc.served);
+
+  /* Очередь. */
+  refs.queueBanner.hidden = !hasQueue;
+  refs.queueOk.hidden = hasQueue;
+  if (hasQueue) {
+    refs.queueText.textContent = 'Очередь: ' + intNum(calc.queueCars) + ' ' +
+      pluralRu(calc.queueCars, ['машина', 'машины', 'машин']);
+    refs.queueHint.textContent = 'Спрос выше пропускной способности на ' + num2(calc.overflow) +
+      ' авто/сек · рейтинг сети снижается';
+  } else if (info.queueStations > 0) {
+    refs.queueOk.className = 'queue-ok is-warn';
+    refs.queueOkText.textContent = 'Очереди нет, но рейтинг сети снижается из-за очереди на другой станции';
+  } else if (state.rating >= 4.999) {
+    refs.queueOk.className = 'queue-ok';
+    refs.queueOkText.textContent = 'Очереди нет — рейтинг сети на максимуме';
+  } else {
+    refs.queueOk.className = 'queue-ok';
+    refs.queueOkText.textContent = 'Очереди нет — рейтинг сети растёт';
+  }
+
+  /* Порты и их состояния. */
+  const dotsSignature = s.ports + '|' + s.brokenPorts;
+  if (refs.portDots.dataset.sig !== dotsSignature) {
+    let dots = '';
+    for (let i = 1; i <= MAX_PORTS; i += 1) {
+      let cls = 'empty';
+      if (i <= s.ports) cls = i <= calc.activePorts ? 'on' : 'broken';
+      dots += '<i class="' + cls + '"></i>';
+    }
+    refs.portDots.innerHTML = dots;
+    refs.portDots.dataset.sig = dotsSignature;
+  }
+  refs.portsText.textContent = 'Рабочих: ' + calc.activePorts + ' из ' + s.ports +
+    (s.brokenPorts > 0 ? ' · сломано ' + s.brokenPorts : '');
+
+  refs.powerKW.textContent = powerNum(s.powerKW);
+  refs.powerNote.textContent = s.fastLevel > 0 ? 'Быстрая зарядка · ур. ' + s.fastLevel : 'Стандарт · 50 кВт';
+  refs.powerNote.title = s.fastLevel > 0
+    ? 'Дополнительный расход электроэнергии ×' + num2(Math.pow(FAST_ENERGY_LOSS, s.fastLevel)) + ' к базовому'
+    : 'Базовая мощность 50 кВт';
+
+  refs.conditionFill.style.width = (s.condition * 100).toFixed(1) + '%';
+  refs.conditionText.textContent = formatPctText(s.condition);
+  refs.efficiencyText.textContent = formatPctText(calc.efficiency);
+
+  /* Финансы станции. */
+  refs.income.textContent = signedRate(calc.income);
+  refs.income.className = calc.income > 0.004 ? 'pos' : 'neutral';
+
+  refs.expense.textContent = calc.expense > 0.004 ? '−' + money(calc.expense) + '/сек' : money(0) + '/сек';
+  refs.expense.className = calc.expense > 0.004 ? 'neg' : 'neutral';
+
+  refs.net.textContent = signedRate(calc.net);
+  refs.net.className = calc.net > 0.004 ? 'pos' : calc.net < -0.004 ? 'neg' : 'neutral';
+
+  refs.breakdown.textContent = 'Э/э ' + money(calc.electricityExpense) + '/сек · аренда ' +
+    money(calc.rent) + '/сек · сервис ' + money(calc.maintenance) + '/сек';
+
+  /* Тариф. */
+  refs.tariffValue.textContent = money(s.tariff);
+  if (refs.tariffInput) {
+    if (document.activeElement !== refs.tariffInput) {
+      refs.tariffInput.value = String(Math.round(s.tariff * 100));
+    }
+    const pct = (s.tariff - TARIFF_MIN) / (TARIFF_MAX - TARIFF_MIN) * 100;
+    refs.tariffInput.style.setProperty('--pct', pct.toFixed(1) + '%');
+  }
+
+  refs.demandFactor.textContent = 'Спрос ×' + num2(calc.tariffDemandFactor);
+  refs.demandFactor.className = 'demand-factor' +
+    (calc.tariffDemandFactor < 0.999 ? ' is-warn' : calc.tariffDemandFactor > 1.001 ? ' is-boost' : '');
+
+  refs.cafeNote.hidden = !s.cafe;
+  if (s.cafe) refs.cafeTariff.textContent = money(calc.effectiveTariff) + '/кВт·ч';
+
+  /* Кнопка «+1 порт». */
+  const portMaxed = s.ports >= MAX_PORTS;
+  const portCost = getPortCost(d, s);
+  const portAffordable = portCost !== null && state.balance + 1e-9 >= portCost;
+  setUpgradeButton(refs.portBtn, { available: !portMaxed, affordable: portAffordable, maxed: portMaxed, owned: false });
+  if (portMaxed) {
+    refs.portEffect.textContent = 'Достигнут максимум: 8 портов';
+    refs.portPrice.textContent = 'Максимум';
+  } else {
+    refs.portEffect.textContent = 'Портов: ' + s.ports + ' → ' + (s.ports + 1) +
+      ' · +' + num2(s.powerKW * 0.01) + ' авто/сек';
+    refs.portPrice.textContent = moneyInt(portCost);
+  }
+
+  /* Кнопка «Быстрая зарядка». */
+  const fastMaxed = s.fastLevel >= MAX_FAST_LEVELS;
+  const fastCost = getFastChargeCost(d, s);
+  const fastAffordable = fastCost !== null && state.balance + 1e-9 >= fastCost;
+  setUpgradeButton(refs.fastBtn, { available: !fastMaxed, affordable: fastAffordable, maxed: fastMaxed, owned: false });
+  if (fastMaxed) {
+    refs.fastEffect.textContent = 'Максимум: ' + powerNum(s.powerKW) + ' кВт';
+    refs.fastPrice.textContent = 'Максимум';
+  } else {
+    refs.fastEffect.textContent = powerNum(s.powerKW) + ' → ' + powerNum(s.powerKW * POWER_MULT_PER_LEVEL) +
+      ' кВт · э/э ×1,3';
+    refs.fastPrice.textContent = moneyInt(fastCost);
+  }
+
+  /* Кнопка «Накопитель». */
+  const batteryCost = getBatteryCost(d);
+  const batteryAffordable = state.balance + 1e-9 >= batteryCost;
+  setUpgradeButton(refs.batteryBtn, { available: !s.battery, affordable: batteryAffordable, maxed: false, owned: s.battery });
+  if (s.battery) {
+    refs.batteryEffect.textContent = 'Установлен · расход э/э −20%';
+    refs.batteryPrice.textContent = 'Установлен';
+  } else {
+    refs.batteryEffect.textContent = 'Снижает расход на электричество на 20%';
+    refs.batteryPrice.textContent = moneyInt(batteryCost);
+  }
+
+  /* Кнопка «Кофейня». */
+  const cafeCost = getCafeCost(d);
+  const cafeAffordable = state.balance + 1e-9 >= cafeCost;
+  setUpgradeButton(refs.cafeBtn, { available: !s.cafe, affordable: cafeAffordable, maxed: false, owned: s.cafe });
+  if (s.cafe) {
+    refs.cafeEffect.textContent = 'Открыта · +10% к тарифу';
+    refs.cafePrice.textContent = 'Открыта';
+  } else {
+    refs.cafeEffect.textContent = '+10% к тарифу · ускоряет рост рейтинга';
+    refs.cafePrice.textContent = moneyInt(cafeCost);
+  }
+
+  /* Ремонт станции и портов. */
+  const needConditionRepair = s.condition >= 0.01;
+  const needPortRepair = s.brokenPorts > 0;
+  refs.repairRow.hidden = !(needConditionRepair || needPortRepair);
+  refs.repairConditionBtn.hidden = !needConditionRepair;
+
+  if (needConditionRepair) {
+    const repairCost = getConditionRepairCost(s);
+    refs.repairConditionCost.textContent = moneyInt(repairCost);
+    refs.repairConditionBtn.disabled = state.balance + 1e-9 < repairCost;
+    refs.repairConditionSub.textContent = 'Износ ' + formatPctText(s.condition) + ' → 0% · КПД вернётся к 100%';
+  }
+
+  refs.repairPortBtn.hidden = !needPortRepair;
+  if (needPortRepair) {
+    const portRepairCost = getPortRepairCost(d);
+    refs.repairPortCost.textContent = moneyInt(portRepairCost);
+    refs.repairPortBtn.disabled = state.balance + 1e-9 < portRepairCost;
+    refs.repairPortSub.textContent = 'Не работает ' + s.brokenPorts + ' ' +
+      pluralRu(s.brokenPorts, ['порт', 'порта', 'портов']) + ' · рабочих ' + calc.activePorts + ' из ' + s.ports;
+  }
+}
+
+function updateUI() {
+  if (!state) return;
+  const info = computeAll();
+  updateHeaderUI(info);
+  updateConditionsUI(info);
+  updateGoalUI();
+  for (const d of DISTRICTS) updateDistrictUI(d, info);
+}
+
+/* ============================ Служебные переменные ============================ */
+
+const prefersReducedMotion = typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let modalOpen = false;
+let modalDismissible = true;
+const modalQueue = [];
+let hiddenAt = null;
+let lastFrame = performance.now();
+let uiAccumulator = 0;
+let saveFlashTimer = null;
+let headerResizeObserver = null;
+
+/* ================================ DOM ====================================== */
+
+function cacheDom() {
+  dom.topbar = document.getElementById('topbar');
+  dom.timePill = document.getElementById('timePill');
+  dom.timePillIcon = document.getElementById('timePillIcon');
+  dom.timePillText = document.getElementById('timePillText');
+  dom.savePill = document.getElementById('savePill');
+  dom.saveText = document.getElementById('saveText');
+
+  dom.mBalance = document.getElementById('mBalance');
+  dom.mBalanceSub = document.getElementById('mBalanceSub');
+  dom.mIncome = document.getElementById('mIncome');
+  dom.mExpense = document.getElementById('mExpense');
+  dom.mNet = document.getElementById('mNet');
+  dom.mStarsFill = document.getElementById('mStarsFill');
+  dom.mRating = document.getElementById('mRating');
+  dom.mRatingSub = document.getElementById('mRatingSub');
+
+  dom.condIcon = document.getElementById('condIcon');
+  dom.condPeriodName = document.getElementById('condPeriodName');
+  dom.condDemandMult = document.getElementById('condDemandMult');
+  dom.condSub = document.getElementById('condSub');
+  dom.condEvents = document.getElementById('condEvents');
+  dom.districts = document.getElementById('districts');
+
+  dom.goalCard = document.getElementById('goalCard');
+  dom.goalIcon = document.getElementById('goalIcon');
+  dom.goalFill = document.getElementById('goalFill');
+  dom.goalPercent = document.getElementById('goalPercent');
+  dom.goalAmount = document.getElementById('goalAmount');
+  dom.goalRemain = document.getElementById('goalRemain');
+  dom.goalBadge = document.getElementById('goalBadge');
+  dom.goalProgress = document.getElementById('goalProgress');
+  dom.resetBtn = document.getElementById('resetBtn');
+  dom.resetIcon = document.getElementById('resetIcon');
+
+  dom.toasts = document.getElementById('toasts');
+  dom.modal = document.getElementById('modal');
+  dom.modalBox = document.getElementById('modalBox');
+  dom.modalIcon = document.getElementById('modalIcon');
+  dom.modalTitle = document.getElementById('modalTitle');
+  dom.modalText = document.getElementById('modalText');
+  dom.modalActions = document.getElementById('modalActions');
+  dom.confettiLayer = document.getElementById('confettiLayer');
+}
+
+function updateHeaderHeight() {
+  if (!dom.topbar) return;
+  document.documentElement.style.setProperty('--header-h', dom.topbar.offsetHeight + 'px');
+}
+
+/* ================================ Тосты ==================================== */
+
+function showToast(config) {
+  if (!dom.toasts) return;
+  const type = config.type || 'info';
+  const icon = ICONS[config.icon] || ICONS.info;
+  const duration = Number(config.duration) > 0 ? Number(config.duration) : 6000;
+
+  const toast = document.createElement('div');
+  toast.className = 'toast toast--' + type;
+  toast.setAttribute('role', 'status');
+  toast.innerHTML = '<div class="toast-icon" aria-hidden="true">' + icon + '</div>' +
+    '<div class="toast-content"><div class="toast-title"></div><div class="toast-text"></div></div>' +
+    '<button class="toast-close" type="button" aria-label="Закрыть уведомление">' + ICONS.close + '</button>' +
+    '<div class="toast-progress" style="animation-duration:' + duration + 'ms"></div>';
+  toast.querySelector('.toast-title').textContent = config.title || '';
+  toast.querySelector('.toast-text').textContent = config.text || '';
+
+  while (dom.toasts.children.length >= 4) {
+    dom.toasts.firstElementChild.remove();
+  }
+  dom.toasts.appendChild(toast);
+
+  let removed = false;
+  let timer = null;
+
+  const dismiss = () => {
+    if (removed) return;
+    removed = true;
+    clearTimeout(timer);
+    if (!toast.isConnected) return;
+    toast.classList.add('is-leaving');
+    window.setTimeout(() => toast.remove(), 220);
+  };
+
+  toast.querySelector('.toast-close').addEventListener('click', dismiss);
+  timer = window.setTimeout(dismiss, duration);
+}
+
+/* ============================= Модальные окна ============================= */
+
+function makeConfetti() {
+  const colors = ['#2563EB', '#22C55E', '#F59E0B', '#EF4444', '#8B5CF6', '#06B6D4', '#EC4899'];
+  let html = '';
+  for (let i = 0; i < 64; i += 1) {
+    const left = (Math.random() * 100).toFixed(1);
+    const delay = (Math.random() * 1.0).toFixed(2);
+    const duration = (1.7 + Math.random() * 1.7).toFixed(2);
+    const size = (5 + Math.random() * 6).toFixed(1);
+    const rotation = Math.round(Math.random() * 360);
+    const color = colors[i % colors.length];
+    html += '<i style="left:' + left + '%;animation-delay:' + delay + 's;animation-duration:' + duration +
+      's;width:' + size + 'px;height:' + (Number(size) * 1.6).toFixed(1) + 'px;background:' + color +
+      ';transform:rotate(' + rotation + 'deg)"></i>';
+  }
+  return html;
+}
+
+function winModalConfig() {
+  return {
+    icon: 'trophy',
+    className: 'modal--win',
+    title: 'Цель достигнута!',
+    html: '<span class="win-amount">' + moneyInt(TARGET_BALANCE) + '</span><br>на балансе сети. ' +
+      'Вы накопили нужную сумму и выполнили главную цель!<br><br>' +
+      'Игра продолжается: развивайте станции, экспериментируйте с тарифами и ставьте новые рекорды прибыли.',
+    actions: [
+      { label: 'Продолжить игру', variant: 'primary', onClick: closeModal }
+    ],
+    confetti: true,
+    dismissible: true
+  };
+}
+
+function openResetConfirm() {
+  queueModal({
+    icon: 'alert',
+    className: 'modal--danger',
+    title: 'Начать заново?',
+    html: '<b>Весь прогресс будет удалён:</b> станции, апгрейды, рейтинг и накопленный баланс.<br><br>' +
+      'Это действие нельзя отменить.',
+    actions: [
+      { label: 'Отмена', variant: 'ghost', onClick: closeModal },
+      {
+        label: 'Сбросить',
+        variant: 'danger',
+        onClick: () => {
+          closeModal();
+          resetGame();
+        }
+      }
+    ],
+    confetti: false,
+    dismissible: true
+  });
+}
+
+function queueModal(config) {
+  if (modalOpen) {
+    modalQueue.push(config);
+    return;
+  }
+  openModalNow(config);
+}
+
+function openModalNow(config) {
+  modalOpen = true;
+  modalDismissible = config.dismissible !== false;
+
+  dom.modalBox.className = 'modal' + (config.className ? ' ' + config.className : '');
+  dom.modalIcon.innerHTML = ICONS[config.icon] || ICONS.info;
+  dom.modalTitle.textContent = config.title || '';
+  dom.modalText.innerHTML = config.html || '';
+  dom.modalActions.innerHTML = '';
+  dom.confettiLayer.innerHTML = config.confetti && !prefersReducedMotion ? makeConfetti() : '';
+
+  const actions = Array.isArray(config.actions) && config.actions.length > 0
+    ? config.actions
+    : [{ label: 'Закрыть', variant: 'primary', onClick: closeModal }];
+
+  actions.forEach((action) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn ' + (action.variant === 'primary' ? 'btn-primary' : action.variant === 'danger' ? 'btn-danger' : 'btn-ghost');
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      if (typeof action.onClick === 'function') action.onClick();
+      else closeModal();
+    });
+    dom.modalActions.appendChild(button);
+  });
+
+  dom.modal.classList.add('is-open');
+  dom.modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+
+  const firstButton = dom.modalActions.querySelector('button');
+  if (firstButton) {
+    try { firstButton.focus({ preventScroll: true }); } catch (error) { firstButton.focus(); }
+  }
+}
+
+function closeModal() {
+  if (!modalOpen) return;
+  dom.modal.classList.remove('is-open');
+  dom.modal.setAttribute('aria-hidden', 'true');
+  dom.confettiLayer.innerHTML = '';
+  modalOpen = false;
+
+  if (modalQueue.length > 0) {
+    openModalNow(modalQueue.shift());
+    return;
+  }
+
+  document.body.classList.remove('modal-open');
+  lastFrame = performance.now();
+}
+
+/* ================================ Игровой цикл ================================ */
+
+function simulate(dt) {
+  state.gameSeconds += dt;
+  tickEvents(dt);
+
+  const info = computeAll();
+
+  /* Баланс и средний чистый поток для офлайн-дохода. */
+  state.balance += info.totalNet * dt;
+  state.bestBalance = Math.max(state.bestBalance, state.balance);
+
+  const alpha = 1 - Math.exp(-dt / AVG_NET_TAU);
+  state.avgNetPerSec += (info.totalNet - state.avgNetPerSec) * alpha;
+
+  /* Износ: немного растёт всегда и быстрее — при полной загрузке. */
+  for (const d of DISTRICTS) {
+    const station = state.stations[d.id];
+    if (!station) continue;
+    const calc = info.perDistrict[d.id];
+    if (!calc) continue;
+    const wearRate = WEAR_BASE_PER_SECOND + WEAR_USE_PER_SECOND * clamp(calc.utilization, 0, 1);
+    station.condition = clamp(station.condition + wearRate * dt, 0, 1);
+  }
+
+  /* Рейтинг сети: очередь снижает его, отсутствие очереди — повышает.
+     Кофейни ускоряют рост (не более трёх кофеен дают бонус). */
+  if (info.stationCount > 0) {
+    if (info.queueStations > 0) {
+      const overloadRatio = clamp(info.totalOverflow / Math.max(info.queuedCapacity, 1e-6), 0, 1);
+      state.rating = clamp(
+        state.rating - dt * (RATING_FALL_BASE + RATING_FALL_OVERLOAD * overloadRatio),
+        0,
+        5
+      );
+    } else {
+      state.rating = clamp(
+        state.rating + dt * (RATING_RISE_BASE + RATING_RISE_CAFE * Math.min(info.cafeCount, 3)),
+        0,
+        5
+      );
+    }
+  }
+
+  maybeWin();
+}
+
+function tickEvents(dt) {
+  if (state.activeEvents.length > 0) {
+    for (const event of state.activeEvents) event.remaining -= dt;
+    state.activeEvents = state.activeEvents.filter((event) => event.remaining > 0);
+  }
+
+  /* Пока станций нет, события не запускаются: таймер ждёт первую станцию. */
+  if (getActiveStationEntries().length === 0) return;
+
+  state.nextEventIn -= dt;
+  if (state.nextEventIn <= 0) {
+    state.nextEventIn = randomRange(EVENT_INTERVAL_MIN, EVENT_INTERVAL_MAX);
+    triggerRandomEvent();
+  }
+}
+
+function triggerRandomEvent() {
+  const candidates = TEMP_EVENT_TYPES.filter((type) => !state.activeEvents.some((event) => event.type === type));
+
+  const breakdownCandidates = getActiveStationEntries().filter((entry) => {
+    return entry.station.brokenPorts < getMaxBrokenPorts(entry.station);
+  });
+
+  if (breakdownCandidates.length > 0) candidates.push('portBreakdown');
+  if (candidates.length === 0) return;
+
+  const type = candidates[Math.floor(Math.random() * candidates.length)];
+
+  if (type === 'portBreakdown') {
+    const entry = breakdownCandidates[Math.floor(Math.random() * breakdownCandidates.length)];
+    entry.station.brokenPorts += 1;
+    const repairCost = getPortRepairCost(entry.district);
+    showToast({
+      type: 'danger',
+      icon: 'wrench',
+      title: 'Поломка порта',
+      text: 'На станции «' + entry.district.name + '» вышел из строя порт. Мощность временно снижена. ' +
+        'Почините порт за ' + moneyInt(repairCost) + ' в карточке района.',
+      duration: 8500
+    });
+    return;
+  }
+
+  const def = EVENT_DEFS[type];
+  state.activeEvents.push({ type, remaining: def.duration, duration: def.duration });
+  showToast({
+    type: def.toastType,
+    icon: def.icon,
+    title: def.title,
+    text: def.text,
+    duration: 7000
+  });
+}
+
+function maybeWin() {
+  if (state.hasWon || state.balance < TARGET_BALANCE) return;
+  state.hasWon = true;
+  state.bestBalance = Math.max(state.bestBalance, state.balance);
+  saveGame(false);
+  queueModal(winModalConfig());
+}
+
+/* ============================== Действия игрока ============================== */
+
+function canAfford(cost) {
+  return Number.isFinite(cost) && state.balance + 1e-9 >= cost;
+}
+
+function handleDistrictAction(action, districtId, upgrade) {
+  const district = DISTRICT_BY_ID[districtId];
+  if (!district) return;
+
+  const station = state.stations[districtId];
+
+  if (action === 'build') {
+    if (station || !canAfford(district.buildCost)) return;
+    state.balance -= district.buildCost;
+    state.stations[districtId] = createStation(districtId);
+    renderDistrictCard(districtId);
+    updateUI();
+    saveGame(false);
+    showToast({
+      type: 'success',
+      icon: 'plug',
+      title: 'Станция построена',
+      text: 'Станция в районе ' + district.name + ' готова принимать клиентов. Настройте тариф под спрос.',
+      duration: 5200
+    });
+    return;
+  }
+
+  if (!station) return;
+
+  switch (action) {
+    case 'upgrade': {
+      if (upgrade === 'port') {
+        const cost = getPortCost(district, station);
+        if (cost === null || !canAfford(cost)) return;
+        state.balance -= cost;
+        station.ports += 1;
+        station.value += cost;
+      } else if (upgrade === 'fast') {
+        const cost = getFastChargeCost(district, station);
+        if (cost === null || !canAfford(cost)) return;
+        state.balance -= cost;
+        station.fastLevel += 1;
+        station.powerKW = BASE_POWER_KW * Math.pow(POWER_MULT_PER_LEVEL, station.fastLevel);
+        station.value += cost;
+      } else if (upgrade === 'battery') {
+        if (station.battery) return;
+        const cost = getBatteryCost(district);
+        if (!canAfford(cost)) return;
+        state.balance -= cost;
+        station.battery = true;
+        station.value += cost;
+      } else if (upgrade === 'cafe') {
+        if (station.cafe) return;
+        const cost = getCafeCost(district);
+        if (!canAfford(cost)) return;
+        state.balance -= cost;
+        station.cafe = true;
+        station.value += cost;
+      } else {
+        return;
+      }
+      break;
+    }
+    case 'repairCondition': {
+      if (station.condition < 0.01) return;
+      const cost = getConditionRepairCost(station);
+      if (!canAfford(cost)) return;
+      state.balance -= cost;
+      station.condition = 0;
+      break;
+    }
+    case 'repairPort': {
+      if (station.brokenPorts <= 0) return;
+      const cost = getPortRepairCost(district);
+      if (!canAfford(cost)) return;
+      state.balance -= cost;
+      station.brokenPorts -= 1;
+      break;
+    }
+    default:
+      return;
+  }
+
+  updateUI();
+  saveGame(false);
+}
+
+function resetGame() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (error) { /* хранилище недоступно — играем без него */ }
+  state = createNewState();
+  eventsSignature = '';
+  eventTimerRefs = [];
+  cardRefs = {};
+  buildAllCards();
+  updateUI();
+  lastFrame = performance.now();
+  saveGame(false);
+  dom.toasts.innerHTML = '';
+  showToast({
+    type: 'info',
+    icon: 'reset',
+    title: 'Новая игра',
+    text: 'Прогресс сброшен. Постройте первую станцию и начните заново.',
+    duration: 4800
+  });
+  flashSaved('Сохранено');
+}
+
+/* ============================= Сохранение и офлайн ============================= */
+
+function flashSaved(label) {
+  if (!dom.savePill || !dom.saveText) return;
+  clearTimeout(saveFlashTimer);
+  dom.savePill.classList.remove('is-error');
+  dom.savePill.classList.add('is-saved');
+  dom.saveText.textContent = label || 'Сохранено';
+  saveFlashTimer = window.setTimeout(() => {
+    dom.savePill.classList.remove('is-saved');
+    dom.saveText.textContent = 'Автосохранение';
+  }, 1700);
+}
+
+function saveGame(flash) {
+  if (!state) return false;
+  try {
+    state.lastSavedAt = Date.now();
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state }));
+    if (dom.savePill && dom.saveText) {
+      dom.savePill.classList.remove('is-error');
+      if (flash === true) flashSaved('Сохранено');
+      else if (dom.savePill.classList.contains('is-saved') === false && dom.saveText.textContent === 'Не сохранено') {
+        dom.saveText.textContent = 'Автосохранение';
+      }
+    }
+    return true;
+  } catch (error) {
+    console.warn('Не удалось сохранить игру:', error);
+    if (dom.savePill && dom.saveText) {
+      clearTimeout(saveFlashTimer);
+      dom.savePill.classList.remove('is-saved');
+      dom.savePill.classList.add('is-error');
+      dom.saveText.textContent = 'Не сохранено';
+    }
+    return false;
+  }
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return { state: createNewState(), loaded: false, awaySeconds: 0 };
+
+    const parsed = JSON.parse(raw);
+    const rawState = parsed && parsed.state ? parsed.state : null;
+    if (!rawState || typeof rawState !== 'object') throw new Error('Повреждённое сохранение');
+
+    const savedAt = Math.max(0, numberOr(rawState.lastSavedAt, 0));
+    const awaySeconds = savedAt > 0 ? Math.max(0, (Date.now() - savedAt) / 1000) : 0;
+    const loadedState = sanitizeState(rawState);
+
+    return { state: loadedState, loaded: true, awaySeconds };
+  } catch (error) {
+    console.warn('Не удалось загрузить сохранение, начинаем новую игру:', error);
+    return { state: createNewState(), loaded: false, awaySeconds: 0 };
+  }
+}
+
+/* Офлайн-доход: средний net/сек × время отсутствия, не более 8 часов.
+   Отрицательный средний поток не списывает деньги с баланса. */
+function applyOfflineIncome(rawSeconds) {
+  const seconds = clamp(Number(rawSeconds) || 0, 0, OFFLINE_CAP_SECONDS);
+  const avg = Number.isFinite(state.avgNetPerSec) ? state.avgNetPerSec : 0;
+  const earned = Math.max(0, avg) * seconds;
+
+  if (earned > 0) {
+    state.balance += earned;
+    state.bestBalance = Math.max(state.bestBalance, state.balance);
+  }
+
+  return {
+    seconds,
+    earned,
+    avg,
+    capped: (Number(rawSeconds) || 0) > OFFLINE_CAP_SECONDS,
+    stationCount: getActiveStationEntries().length
+  };
+}
+
+function notifyOffline(summary, rawSeconds) {
+  if (!summary) return;
+  if (summary.earned > 0.005) {
+    let text = 'Сеть заработала ' + signed(summary.earned) + ' за ' + formatDurationRu(summary.seconds) + '.';
+    if (summary.capped) text += ' Офлайн-доход ограничен 8 часами.';
+    showToast({ type: 'success', icon: 'moon', title: 'Пока вас не было', text, duration: 8500 });
+  } else if (rawSeconds >= 60 && summary.stationCount > 0 && summary.avg <= 0.004) {
+    showToast({
+      type: 'info',
+      icon: 'info',
+      title: 'Пока вас не было',
+      text: 'Офлайн-доход не начислен: средний чистый поток сети был нулевым или отрицательным.',
+      duration: 6500
+    });
+  }
+}
+
+function handleVisibilityChange() {
+  const now = Date.now();
+
+  if (document.hidden) {
+    hiddenAt = now;
+    saveGame(false);
+    return;
+  }
+
+  const hiddenSince = hiddenAt;
+  hiddenAt = null;
+  lastFrame = performance.now();
+
+  if (hiddenSince !== null) {
+    const rawSeconds = Math.max(0, (now - hiddenSince) / 1000);
+    const summary = applyOfflineIncome(rawSeconds);
+    maybeWin();
+    if (rawSeconds >= 20) notifyOffline(summary, rawSeconds);
+  }
+
+  updateUI();
+  saveGame(false);
+}
+
+/* ================================ События DOM ================================ */
+
+function bindStaticEvents() {
+  dom.goalIcon.innerHTML = ICONS.trophy;
+  dom.resetIcon.innerHTML = ICONS.reset;
+
+  dom.resetBtn.addEventListener('click', openResetConfirm);
+
+  /* Делегирование кликов по кнопкам карточек. */
+  dom.districts.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest('button[data-action]');
+    if (!button || !dom.districts.contains(button) || button.disabled) return;
+    handleDistrictAction(button.dataset.action, button.dataset.district, button.dataset.upgrade);
+  });
+
+  /* Слайдер тарифа: значение 10..80 → $0,10..$0,80. */
+  dom.districts.addEventListener('input', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const input = target.closest('input[data-role="tariff"]');
+    if (!input) return;
+    const station = state.stations[input.dataset.district];
+    if (!station) return;
+    const value = clamp(Number(input.value) / 100, TARIFF_MIN, TARIFF_MAX);
+    station.tariff = clamp(Math.round(value * 100) / 100, TARIFF_MIN, TARIFF_MAX);
+    updateUI();
+  });
+
+  dom.districts.addEventListener('change', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest('input[data-role="tariff"]')) saveGame(false);
+  });
+
+  /* Закрытие модального окна по фону и Escape. */
+  dom.modal.addEventListener('click', (event) => {
+    if (event.target === dom.modal && modalDismissible) closeModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && modalOpen && modalDismissible) closeModal();
+  });
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  /* При уходе в фоновую вкладку сохранение уже сделано в момент скрытия.
+     Если вкладка скрыта, не перезаписываем время последнего сохранения:
+     иначе время в фоне не попадёт в офлайн-доход при следующем открытии. */
+  const saveOnExit = () => {
+    if (!document.hidden) saveGame(false);
+  };
+  window.addEventListener('pagehide', saveOnExit);
+  window.addEventListener('beforeunload', saveOnExit);
+  window.addEventListener('resize', updateHeaderHeight);
+}
+
+/* ================================ Запуск игры ================================ */
+
+function frame(now) {
+  const rawDt = (now - lastFrame) / 1000;
+  const dt = Math.min(0.5, Math.max(0, Number.isFinite(rawDt) ? rawDt : 0));
+  lastFrame = now;
+
+  /* Симуляция идёт в реальном времени; на паузе стоят только открытые модальные окна. */
+  if (!document.hidden && !modalOpen) simulate(dt);
+
+  uiAccumulator += dt;
+  if (uiAccumulator >= 0.08) {
+    uiAccumulator = 0;
+    updateUI();
+  }
+
+  window.requestAnimationFrame(frame);
+}
+
+function init() {
+  cacheDom();
+  bindStaticEvents();
+
+  const loadResult = loadGame();
+  state = loadResult.state;
+  buildAllCards();
+
+  let offlineInfo = null;
+
+  if (loadResult.loaded) {
+    /* Начисляем офлайн-доход сразу и сохраняем, чтобы он не начислился повторно. */
+    offlineInfo = applyOfflineIncome(loadResult.awaySeconds);
+    saveGame(false);
+    maybeWin();
+  }
+
+  updateUI();
+  updateHeaderHeight();
+  flashSaved(loadResult.loaded ? 'Загружено' : 'Автосохранение');
+
+  if (typeof ResizeObserver !== 'undefined') {
+    headerResizeObserver = new ResizeObserver(updateHeaderHeight);
+    headerResizeObserver.observe(dom.topbar);
+  }
+
+  lastFrame = performance.now();
+  if (document.hidden) hiddenAt = Date.now();
+
+  window.requestAnimationFrame(frame);
+
+  window.setInterval(() => {
+    if (!document.hidden) saveGame(true);
+  }, SAVE_INTERVAL_MS);
+
+  if (loadResult.loaded && loadResult.awaySeconds >= 20) {
+    window.setTimeout(() => notifyOffline(offlineInfo, loadResult.awaySeconds), 450);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
